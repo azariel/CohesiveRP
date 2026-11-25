@@ -73,3 +73,37 @@ The component sits below the latest message from the AI and shows the latest Pat
 
 ##### Input
 This component allow the user to write a message and send it, which will trigger the PRE-operations to generate and following that, the 'main' query to trigger so that the AI reply is also generated with the whole context. The whole context is built from the story context, characters, persona, memories as well as the PRE-operations results and a few other components. To the absolute right of this component, we show either a spinner to show that the AI is currently in the process of replying or we show an arrow to allow the user to send its message to the backend.
+
+---
+
+# Architecture & conventions (summary of the sub-folder CLAUDE.md files)
+
+## Where this fits
+The frontend is a pure **view + edit layer** over `CohesiveRP.Core.WebApi` (HTTP on port 7081, same hostname as the page; see `src/utils/CLAUDE.md`). It owns no business logic: the LLM pipeline (scene tracker, skill checks, summaries, prose guardian...) runs in the backend as `BackgroundQuery` rows. The UI's job is to (1) trigger turns, (2) **follow progress by polling**, (3) edit the data the pipeline consumes (characters, sheets, personas, lorebooks, presets, settings) and (4) show the result.
+Images are not served by the API: Core writes them into this project's `public/` folder (`characters/`, `personas/`, `lorebooks/`, `chats/`) and the UI links them by relative URL (see `src/utils/avatarUtils.tsx`; layout owned by `CohesiveRP.Core/Utils/CLAUDE.md`).
+
+## Source map
+| Path | Role | Doc |
+|---|---|---|
+| `src/App.tsx`, `main.tsx` | Providers + 3-column shell (left avatar / center module / right avatars) under a header | `src/main/components/CLAUDE.md` |
+| `src/store/` | Two React-Context stores: navigation/UI state (`AppSharedStoreContext`) and per-chat messages (`MessagesStoreContext`) | `src/store/CLAUDE.md` |
+| `src/utils/` | HTTP helper, avatar URL builders, formatting, quote highlighter | `src/utils/CLAUDE.md` |
+| `src/main/components/header` | Module switcher | `.../header/CLAUDE.md` |
+| `src/main/components/main` | Center router + side avatar columns | `.../main/CLAUDE.md` |
+| `src/main/components/modules` | Every screen ("module"), by feature | `.../modules/CLAUDE.md` (most detailed) |
+| `src/main/hooks/useBackgroundQueriesPoller.ts`, `src/main/Constants.ts` | Chat progress polling; the temp AI message id | see modules/chat docs |
+| `src/RequestDto`, `src/ResponsesDto` | Hand-written mirrors of the backend DTOs (`code` + payload; errors carry `message`) | keep in sync with `CohesiveRP.Core.WebApi` `RequestDtos`/`ResponseDtos` |
+
+## Cross-cutting rules
+- **No router**: a "module" is `activeModule.moduleName`; navigation = `navigateTo(...)` which pushes browser history and persists to localStorage. Adding a screen = component + `switch` case in `MainCenterComponent` + a way to `navigateTo` it.
+- **Shared mutable UI state lives in `activeModule`** (typed by `SharedContext*Type`). Always update with the functional form `setActiveModule(prev => ...)` since several async handlers write to it concurrently (past race-condition bugs).
+- **Server is the source of truth**; the UI keeps optimistic copies only for the hot messages of the open chat and the scene tracker. Cross-component refetch uses an integer **refresh token** in `activeModule` (`sceneTrackerRefreshToken`, `interactiveInputRefreshToken`): bump it, the consumer's effect refetches.
+- Every API call goes through `HttpRequestHelper` and is checked the same way: `!response || response.code != 200 || exception?.message` -> log and bail (user-facing error toasts are still a TODO everywhere).
+- Display text comes from the backend with macros already replaced; the frontend only decorates it (`HighlightedText`).
+- Styling: one CSS Module per component (`X.module.css`), global theme in `index.css`/`App.css`. Known recurring layout fix: flex/grid parents need `min-height: 0` for inner scrolling.
+- Business enums (outfits, expressions, tags, statuses, Pathfinder keys) are duplicated as TS constants; when the backend enum changes grep the frontend for the string/number (see modules doc).
+- Minimal targeted diffs are preferred over rewrites of the big components.
+
+## Editing checklist (new backend feature that needs UI)
+1. DTO mirror in `RequestDto`/`ResponsesDto`. 2. Call through `HttpRequestHelper`. 3. Component under `modules/<feature>/`. 4. Navigation entry (header button or from a selection screen) + `MainCenterComponent` case. 5. If it depends on a background step, add its tag label in `BackgroundQueriesStatusComponent.getTagsLabel` (and `GENERATION_TAGS` in `UserInputComponent` if the step can rewrite the AI reply). 6. Update the relevant CLAUDE.md.
+
