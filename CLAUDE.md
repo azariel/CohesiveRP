@@ -4,6 +4,41 @@ A local web application for **roleplay with LLMs** whose main promise is *story 
 
 Read this file first, then the CLAUDE.md of the project you are touching. Each sub-folder doc explains *business rules and cross-module integrity*, not line-by-line code (the code has comments).
 
+## Documentation and Writing Style
+
+You must strictly follow writing style that you will apply to your replies, comments and documentations:
+1) Write for a Global Audience: Write in US English, keeping sentences short and straightforward.
+2) Choose the Active Voice: Active voice clearly states who or what is performing the action, which improves reading comprehension and text clarity.
+3) Keep Documentation Timeless: Avoid time-sensitive words like "now," "new," "currently," or "latest" in product documentation. This prevents content from becoming quickly outdated and minimizes ongoing maintenance overhead.
+4) Use Clear and Consistent Terminology: Rely on terminology that can be easily understood by a software engineer. Eliminate ambiguous words and confusing abbreviations.
+5) Follow a Clear Hierarchy of Information: Structure extensive technical documents using logical, nested headings to improve scannability. Practice progressive disclosure which implies revealing fundamental concepts first before overwhelming the user with complex details.
+
+## Comments
+
+Keep the comments you create in the code or in markdown files to a strict minimum. When writing comment, you must be concise and to-the-point. You must only explain critical architecture, operations, definitions and interoperability where it is most relevant. Always adapt existing comments (or code) when they don't match the underlying code. Avoid purple prose, we want short and precise comments. Keep your comments and description *AS LEAN AS POSSIBLE*, focusing on the most critical information only.
+
+## Code
+
+Always focus on performance first, code lisibility and maintainability second and standards third. Always make sure to validate the fields, parameters and properties to avoid crashes or unexpected behaviors. Read the code through the lens of a senior programmer. We need to design the changes first, how they should be implemented in the codebase, what kind of architecture is required and the interaction it may have with other concepts and code within the project. Always double-checks yourself and the codebase to avoid introducing complexity where it was unrequired or breaking changes where it should not have. *ALWAYS* follow SOLID principles (Single Responsibility Principle (SRP), Open/Closed Principle (OCP), Liskov Substitution Principle (LSP), Interface Segregation Principle (ISP), Dependency Inversion Principle (DIP)). The code must be self-repairing so that an error don't last forever, it self-heal when possible. Do *NOT* commit the changes, leave the User review all the code first and commit himself. Every changes you make, every features, every fixes MUST be as lean and precise as possible. Avoid changes in many files when you can fix an issue simply by editing few lines. Use basic conditions when ternary ones get overly complex or long.
+
+Code generation speed is *NOT* paramount; code integrity, coherence, performance, maintainability and lisibility is.
+
+### Generalization
+
+Always consider creating utilitary functions where a block of code could be reusable by other classes. Hide complex or specific details by focusing on shared traits. Write logic once in a parent component or function and reuse it across multiple contexts.
+
+### Implementation
+
+When implementing a properly designed plan that was validated by the User, you may use subagents to do the actual implementation. You must validate and review everything that subagents do. You may adapt the plan on the fly to assert for issues, incoherence, performance concerns or SOLID architecture issues. The User is *always* available for any questions you may have. It's primordial to assert proper knowledge of the business logic and the codebase, do *NOT* assume, always verify.
+
+### Avoid
+
+Avoid object property shorthand and anonymous object parameter types when passing objects as function arguments. Pass the value directly as a positional argument when possible. This help with code maintainability.
+
+### Tests suite
+
+Always run the full tests suite at the end of a feature or fix to make sure we don't introduce breaking changes.
+
 ## Projects (dependency order)
 ```
 CohesiveRP.Common            shared base: logging, JSON, LLM-output parsers, HTTP/WS clients, shared enums
@@ -22,6 +57,7 @@ CohesiveRP.Storage.WebApi    unused stub host; ignore
 | Frontend | `CohesiveRP.UI.WebFrontend/CLAUDE.md` and `src/**/CLAUDE.md` | modules, polling, shared context |
 | Recipes | `docs/ADDING-A-PIPELINE-STEP.md` | the end-to-end checklist for a new LLM step |
 | Lifecycle | `docs/TURN-LIFECYCLE.md` | how one turn flows through workflows, queue, processors and UI; ordering invariants |
+| Known issues | `docs/KNOWN-ISSUES.md` | every bug/gap found while documenting, by priority, with the owning doc |
 
 ## The architecture in one page
 1. The UI posts a user message. `AddNewMessageWorkflow` stores it and **enqueues BackgroundQuery rows** (scene tracker, skill checks, narrative direction, relevant summaries... then `main`) with tags, priorities and `DependenciesTags`. It returns immediately with `mainQueryId`.

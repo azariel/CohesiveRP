@@ -42,6 +42,7 @@ One folder per aggregate. Each contains the same kit: **`XDbModel`** (EF table),
 | `LLMApiQueries/` | Bookkeeping of calls actually sent to a provider (`LLMProviderConfigId`, tag, status) used for provider concurrency/priority decisions. `LLMProviderPriority` also lives here. |
 | `InteractiveUserInputQueries/` | Questions the backend asks the player (today `NewCharacterDetected`) with `Metadata` and the answer `UserChoice`. Status: `WaitingUserInput` (UI shows it) -> UI answer sets `Pending` -> a worker picks it (`Processing`/`WaitingOnBackgroundTask`) -> `Completed`/`Error`. Startup: completed rows deleted, in-flight rows reset. |
 | `IllustrationQueries/` | ComfyUI jobs for avatars (`Type` currently main avatar generation; `Outfit`, `Expressions`, `PartialCompletion` status for multi-image jobs). Startup: completed/error deleted, `Processing` reset to `Pending`. Consumed by the ComfyUI background worker. |
+| `Messages/`, `Summary/`, `Pathfinder/` | Have their own docs: `Messages/CLAUDE.md` (hot/cold transcript), `Summary/CLAUDE.md` (pyramid storage), `Pathfinder/CLAUDE.md` (sheets blueprint vs instances, rolls). |
 | `Users/` | Placeholder single-user model; not registered (`IUsersDal` commented out in DI). Settings/personas are global ("TODO get by UserId eventually"). |
 
 ## Invariants worth protecting

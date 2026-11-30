@@ -69,6 +69,7 @@ Gotcha for queuer files: class and file names are not consistent (the `DuringMai
 Anything that must happen "once per AI reply" belongs here.
 
 ### `SceneTracker/`
+(Detailed contract, storage semantics, presence rules and known bugs: `SceneTracker/CLAUDE.md`.)
 The scene tracker is a JSON snapshot of the scene (date/time in the roleplay, location, themes, per-character mood/expression/outfit/state of dress/posture...). It drives avatars, in-story timestamps, and which characters are "in scene".
 - `SceneTrackerLLMQueryProcessor`: stores the draft (`CreateOrUpdateSceneTrackerAsync`, which keeps `PreviousContent` so deleting a message can roll back one step) and queues the validator.
 - `SceneTrackerValidatorLLMQueryProcessor`: an LLM critique. No recommendations => run post-process. Otherwise store them as `Suggestions` and queue the refiner.
@@ -82,6 +83,7 @@ The scene tracker is a JSON snapshot of the scene (date/time in the roleplay, lo
 - `BusinessObjects` is excluded from compilation in the csproj (`Compile Remove`); the tracker DTOs (`VisualSceneTracker`, `BasicInformationSceneTracker`) live in Storage/Common.
 
 ### `Pathfinder/` - the pseudo-DnD layer
+(Detail: `Pathfinder/SkillChecksInitiator/CLAUDE.md`, `Pathfinder/CharactersMutations/CLAUDE.md` for living character state, `Pathfinder/SkillChecksDescriptor/CLAUDE.md` for the roll description shown in the UI.)
 Characters have Pathfinder-like attributes and skills. The LLM never decides success: the backend rolls.
 - `SkillChecksInitiator/` (largest file in the project): the LLM lists which characters attempt which skill category (`PathfinderSkills`), with bonus, reasoning, who can resist and the in-story reactions to success/failure. The processor then (a) syncs the characters present in the scene, (b) guarantees a `CharacterSheetInstance` exists for every chat character and the persona (spawning one from the blueprint `CharacterSheet`, or a bare average sheet), (c) rolls dice per character/skill using the sheet, (d) rolls **counter-rolls** for each resisting character, (e) keeps a roll "frozen" for 1-3 turns (momentum, so the same skill doesn't re-roll every message) and injected for `NbRemainingInjectionTurns`, (f) drops rolls of characters who left the scene and exhausted rolls. Results are injected into the main prompt by `PromptContext/Builders/Pathfinder/SkillChecksResultsBuilder` (below 10 = sloppy; with counter-rolls the comparison decides; the LLM is told never to narrate the player's reaction).
 - Swipe/delete must keep rolls coherent: `SwipeMessageWorkflow` re-increments the freeze/injection counters, `DeleteSpecificMessageByIdWorkflow` clears all rolls. Keep this symmetry if you change roll lifetimes.
@@ -89,6 +91,7 @@ Characters have Pathfinder-like attributes and skills. The LLM never decides suc
 - `CharactersMutations/` (`characterStatusUpdate`): applies **diffs** (add/remove lists) to a character's live status in the chat's `CharacterSheetInstance` (magical effects, body status, wounds, goals, relationships, profession, arousal 0-100, last interaction, latent mood, recent events). Only characters listed in the shareable link are touched (the prompt contains a `<characters_to_check>` scope list; out-of-scope updates are discarded). Each checked instance gets `IsDirty = true` (protects it from being overwritten when the blueprint sheet is edited) and its checkpoint advanced. `CharacterStatusUpdateConstants` holds the tuning constants (window 5 messages, threshold 5 messages; both marked TODO configurable). The last `RECENT_ACTIVITY_STABILITY_WINDOW` messages are never analysed because the user can still edit/delete them.
 
 ### `Cohesion/` - fixing the reply after it is written
+(Detailed rules, the dormant chain and known bugs: `Cohesion/CLAUDE.md`.)
 Pipeline intent: validate the last AI message and apply only *safe*, surgical edits, never rewrite prose freely.
 - Messages are split into stable sentence IDs (`S1`, `S2`...) by `Common/Utils/SentenceSplitter`. Dialogue sentences are `IsLocked` and can never be edited.
 - `ProseValidatorLLMQueryProcessor` stores the recommendations (`ProseCohesion`) and **applies them directly** through `BusinessObjects/ProseMutationApplier`. Strict guard rails: only `DELETE` / `TRIM` / `REPLACE`, never the last sentence, never locked ones, each sentence edited once, at most 8 non-"planning-leak" edits, replacements cannot add words, contain quotes/line breaks or grow, a delete cannot orphan a paragraph-initial pronoun sentence or claim a repeat that does not overlap, and the result must keep >= 50% of the original length (otherwise the whole edit is dropped). "Planning" sentences (model thinking leaking into the prose, e.g. "I need to...") get looser rules.
@@ -98,6 +101,7 @@ Pipeline intent: validate the last AI message and apply only *safe*, surgical ed
 - `CharactersCohesionEnforcement` / `CharactersAdherenceEnforcement`: store a JSON report (`CharactersCohesionEnforcement` row per chat) that `PromptContext/.../CharactersCohesionEnforcerBuilder` injects into the next main prompt so characters keep acting in character.
 
 ### `ChatAdditions/` - steering the *next* reply
+(Detailed rules: `ChatAdditions/CLAUDE.md`.)
 These produce one stored artifact per chat that is injected into later main prompts.
 - `ProseGuardian`: concrete writing directives derived from the last replies. High priority but *after* main, so it blocks the next main, not the current one. On completion it triggers `QueueProcessorsOnAfterPostGeneration`.
 - `NarrativeDirection`: what should happen next. Injected once (`InjectInMainPrompt`), then `RefreshCooldown` (random 3-15 turns) counts down before a new one is requested.
@@ -111,6 +115,7 @@ These produce one stored artifact per chat that is injected into later main prom
 Scheduling thresholds live in `../Services/CLAUDE.md`.
 
 ### `DynamicCharacterCreator/`, `DynamicCharacterSheetCreator/`, `Illustrator/` - auto-creating a character
+(Detail: `DynamicCharacterCreator/CLAUDE.md` for the whole saga, `Illustrator/CLAUDE.md` for the avatar prompt step. `Reflection/CLAUDE.md`: dormant optional step.)
 Chain, each step queued by the previous one (always Lowest priority, blocked by nearly everything so chatting is never delayed):
 1. `SceneTrackerPostProcess` -> `InteractiveUserInput(NewCharacterDetected, WaitingUserInput)`; the UI asks the user.
 2. User answers (`PutInteractiveUserInputQueryWorkflow`). `Core.WebApi` `DynamicCharactersCreatorWorker` picks it up when the chat is idle: declined -> `Completed`; accepted -> queue `dynamicCharacterCreation`, status `WaitingOnBackgroundTask`.
