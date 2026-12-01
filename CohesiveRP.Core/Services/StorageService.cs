@@ -1,5 +1,8 @@
-﻿using CohesiveRP.Common.Diagnostics;
+﻿using System.ComponentModel;
+using CohesiveRP.Common.Diagnostics;
+using CohesiveRP.Core.CharacterCards;
 using CohesiveRP.Storage.DataAccessLayer.AIQueries;
+using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.NarrativeArchitecture;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.NarrativeDirection;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.ProseGuardian;
@@ -57,6 +60,7 @@ namespace CohesiveRP.Core.Services
         private IReflectionDal reflectionsDal;
         private IProseCohesionDal proseCohesionsDal;
         private IStyleCohesionsDal styleCohesionsDal;
+        private ICharacterCardRefinementDal characterCardRefinementQueriesDal;
 
         public StorageService(
             IChatsDal chatsDal,
@@ -83,7 +87,8 @@ namespace CohesiveRP.Core.Services
             IProseGuardiansDal proseGuardiansDal,
             IReflectionDal reflectionsDal,
             IProseCohesionDal proseCohesionsDal,
-            IStyleCohesionsDal styleCohesionsDal)
+            IStyleCohesionsDal styleCohesionsDal,
+            ICharacterCardRefinementDal characterCardRefinementQueriesDal)
         {
             this.chatsDal = chatsDal;
             this.charactersDal = charactersDal;
@@ -110,6 +115,7 @@ namespace CohesiveRP.Core.Services
             this.reflectionsDal = reflectionsDal;
             this.proseCohesionsDal = proseCohesionsDal;
             this.styleCohesionsDal = styleCohesionsDal;
+            this.characterCardRefinementQueriesDal = characterCardRefinementQueriesDal;
         }
 
         // Chats
@@ -235,6 +241,29 @@ namespace CohesiveRP.Core.Services
         public async Task<bool> UpdateBackgroundQueryAsync(BackgroundQueryDbModel backgroundQueryDbModel) => await backgroundQueriesDal.UpdateBackgroundQueryAsync(backgroundQueryDbModel);
         public async Task<bool> DeleteBackgroundQueriesByChatIdAsync(string chatId) => await backgroundQueriesDal.DeleteBackgroundQueriesByChatIdAsync(chatId);
 
+        // InteractiveUserInputQueries
+        public async Task<InteractiveUserInputDbModel[]> GetInteractiveUserInputQueriesAsync(Func<InteractiveUserInputDbModel, bool> func) => await interactiveUserInputDal.GetInteractiveUserInputQueriesAsync(func);
+        public async Task<InteractiveUserInputDbModel[]> GetInteractiveUserInputQueriesAsync() => await interactiveUserInputDal.GetInteractiveUserInputQueriesAsync();
+        public async Task<InteractiveUserInputDbModel> AddInteractiveUserInputQueryAsync(InteractiveUserInputDbModel interactiveUserInputDbModel) => await interactiveUserInputDal.AddInteractiveUserInputQueryAsync(interactiveUserInputDbModel);
+        public async Task<bool> UpdateInteractiveUserInputQueryAsync(InteractiveUserInputDbModel interactiveUserInputDbModel) => await interactiveUserInputDal.UpdateInteractiveUserInputQueryAsync(interactiveUserInputDbModel);
+        public async Task<bool> DeleteInteractiveUserInputQueryAsync(string interactiveUserInputQueryId) => await interactiveUserInputDal.DeleteInteractiveUserInputQueryAsync(interactiveUserInputQueryId);
+        public async Task<bool> DeleteInteractiveUserInputQueryAsync(Func<InteractiveUserInputDbModel, bool> func) => await interactiveUserInputDal.DeleteInteractiveUserInputQueryAsync(func);
+
+        // IllustrationQueries
+        public async Task<IllustrationQueryDbModel[]> GetIllustrationQueriesAsync(Func<IllustrationQueryDbModel, bool> func) => await illustrationQueriesDal.GetIllustrationQueriesAsync(func);
+        public async Task<IllustrationQueryDbModel> AddIllustrationQueryAsync(IllustrationQueryDbModel illustrationQueryDbModel) => await illustrationQueriesDal.AddIllustrationQueryAsync(illustrationQueryDbModel);
+        public async Task<bool> UpdateIllustrationQueryAsync(IllustrationQueryDbModel illustrationQueryDbModel) => await illustrationQueriesDal.UpdateIllustrationQueryAsync(illustrationQueryDbModel);
+        public async Task<bool> DeleteIllustrationQueryAsync(string illustrationQueryId) => await illustrationQueriesDal.DeleteIllustrationQueryAsync(illustrationQueryId);
+        public async Task<bool> DeleteIllustrationQueryAsync(Func<IllustrationQueryDbModel, bool> func) => await illustrationQueriesDal.DeleteIllustrationQueryAsync(func);
+
+        // CharacterCardsQueries (background tasks)
+        public async Task<CharacterCardRefinementDbModel[]> GetCharacterCardRefinementQueriesAsync(Func<CharacterCardRefinementDbModel, bool> func) => await characterCardRefinementQueriesDal.GetCharacterCardRefinementQueriesAsync(func);
+        public async Task<CharacterCardRefinementDbModel[]> GetCharacterCardRefinementQueriesAsync() => await characterCardRefinementQueriesDal.GetCharacterCardRefinementQueriesAsync();
+        public async Task<CharacterCardRefinementDbModel> AddCharacterCardRefinementQueryAsync(CharacterCardRefinementDbModel dbModel) => await characterCardRefinementQueriesDal.AddCharacterCardRefinementQueryAsync(dbModel);
+        public async Task<bool> UpdateCharacterCardRefinementQueryAsync(CharacterCardRefinementDbModel dbModel) => await characterCardRefinementQueriesDal.UpdateCharacterCardRefinementQueryAsync(dbModel);
+        public async Task<bool> DeleteCharacterCardRefinementQueryAsync(string characterCardRefinementQueryId) => await characterCardRefinementQueriesDal.DeleteCharacterCardRefinementQueryAsync(characterCardRefinementQueryId);
+        public async Task<bool> DeleteCharacterCardRefinementQueryAsync(Func<CharacterCardRefinementDbModel, bool> func) => await characterCardRefinementQueriesDal.DeleteCharacterCardRefinementQueryAsync(func);
+
         // ChatCompletionPresets
         public async Task<ChatCompletionPresetsDbModel[]> GetChatCompletionPresetsAsync() => await chatCompletionPresetsDal.GetChatCompletionPresetsAsync();
         public async Task<ChatCompletionPresetsDbModel> GetChatCompletionPresetAsync(string chatCompletionPresetId) => await chatCompletionPresetsDal.GetChatCompletionPresetAsync(chatCompletionPresetId);
@@ -273,21 +302,6 @@ namespace CohesiveRP.Core.Services
         public async Task<SceneAnalyzerDbModel> AddSceneAnalyzerAsync(SceneAnalyzerDbModel dbModel) => await sceneAnalyzerDal.AddSceneAnalyzerAsync(dbModel);
         public async Task<SceneAnalyzerDbModel> CreateOrUpdateSceneAnalyzerAsync(SceneAnalyzerDbModel dbModel) => await sceneAnalyzerDal.CreateOrUpdateSceneAnalyzerAsync(dbModel);
         public async Task<bool> DeleteSceneAnalyzerAsync(string chatId) => await sceneAnalyzerDal.DeleteSceneAnalyzerAsync(chatId);
-
-        // InteractiveUserInputQueries
-        public async Task<InteractiveUserInputDbModel[]> GetInteractiveUserInputQueriesAsync(Func<InteractiveUserInputDbModel, bool> func) => await interactiveUserInputDal.GetInteractiveUserInputQueriesAsync(func);
-        public async Task<InteractiveUserInputDbModel[]> GetInteractiveUserInputQueriesAsync() => await interactiveUserInputDal.GetInteractiveUserInputQueriesAsync();
-        public async Task<InteractiveUserInputDbModel> AddInteractiveUserInputQueryAsync(InteractiveUserInputDbModel interactiveUserInputDbModel) => await interactiveUserInputDal.AddInteractiveUserInputQueryAsync(interactiveUserInputDbModel);
-        public async Task<bool> UpdateInteractiveUserInputQueryAsync(InteractiveUserInputDbModel interactiveUserInputDbModel) => await interactiveUserInputDal.UpdateInteractiveUserInputQueryAsync(interactiveUserInputDbModel);
-        public async Task<bool> DeleteInteractiveUserInputQueryAsync(string interactiveUserInputQueryId) => await interactiveUserInputDal.DeleteInteractiveUserInputQueryAsync(interactiveUserInputQueryId);
-        public async Task<bool> DeleteInteractiveUserInputQueryAsync(Func<InteractiveUserInputDbModel, bool> func) => await interactiveUserInputDal.DeleteInteractiveUserInputQueryAsync(func);
-
-        // IllustrationQueries
-        public async Task<IllustrationQueryDbModel[]> GetIllustrationQueriesAsync(Func<IllustrationQueryDbModel, bool> func) => await illustrationQueriesDal.GetIllustrationQueriesAsync(func);
-        public async Task<IllustrationQueryDbModel> AddIllustrationQueryAsync(IllustrationQueryDbModel illustrationQueryDbModel) => await illustrationQueriesDal.AddIllustrationQueryAsync(illustrationQueryDbModel);
-        public async Task<bool> UpdateIllustrationQueryAsync(IllustrationQueryDbModel illustrationQueryDbModel) => await illustrationQueriesDal.UpdateIllustrationQueryAsync(illustrationQueryDbModel);
-        public async Task<bool> DeleteIllustrationQueryAsync(string illustrationQueryId) => await illustrationQueriesDal.DeleteIllustrationQueryAsync(illustrationQueryId);
-        public async Task<bool> DeleteIllustrationQueryAsync(Func<IllustrationQueryDbModel, bool> func) => await illustrationQueriesDal.DeleteIllustrationQueryAsync(func);
 
         // CharactersCohesionEnforcement
         public async Task<CharactersCohesionEnforcementDbModel[]> GetCharactersCohesionEnforcementsAsync(Func<CharactersCohesionEnforcementDbModel, bool> func) => await cohesionEnforcementsDal.GetCharactersCohesionEnforcementsAsync(func);

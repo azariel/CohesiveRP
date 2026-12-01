@@ -12,6 +12,8 @@ namespace CohesiveRP.Storage.QueryModels.Chat
         public string ConciseDescription { get; set; }
         public List<string> Tags { get; set; }
         public string FirstMessage { get; set; }
+        public string Scenario { get; set; }
+        public string Personality { get; set; }
         public List<string> AlternateGreetings { get; set; }
         public List<string> InherentLorebookIds { get; set; }
         public CharacterImageGenerationConfiguration ImageGenerationConfiguration { get; set; }

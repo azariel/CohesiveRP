@@ -15,6 +15,7 @@ using CohesiveRP.Core.PromptContext.Builders;
 using CohesiveRP.Core.Services;
 using CohesiveRP.Core.Services.LLMApiProvider;
 using CohesiveRP.Core.Services.Summary;
+using CohesiveRP.Core.WebApi.BackgroundServices.Characters;
 using CohesiveRP.Core.WebApi.BackgroundServices.Characters.DynamicCharactersCreator;
 using CohesiveRP.Core.WebApi.Workflows.Characters;
 using CohesiveRP.Core.WebApi.Workflows.Characters.Abstractions;
@@ -40,6 +41,7 @@ using CohesiveRP.Core.WebApi.Workflows.Settings;
 using CohesiveRP.Core.WebApi.Workflows.Settings.Abstractions;
 using CohesiveRP.Storage.Common;
 using CohesiveRP.Storage.DataAccessLayer.AIQueries;
+using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.NarrativeArchitecture;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.NarrativeDirection;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.ProseGuardian;
@@ -194,6 +196,7 @@ namespace CohesiveRP.Core.WebApi
             services.AddSingleton<ICharactersCohesionEnforcementsDal, CharactersCohesionEnforcementDal>();
             services.AddSingleton<IProseCohesionDal, ProseCohesionDal>();
             services.AddSingleton<IStyleCohesionsDal, StyleCohesionDal>();
+            services.AddSingleton<ICharacterCardRefinementDal, CharacterCardRefinementDal>();
 
             //// Load the API-format workflow from embedded resources or disk
             //string templateJson = File.ReadAllText("Workflows/CohesiveRP-MainAvatarGenerator-v1.0.api.json");
@@ -215,6 +218,7 @@ namespace CohesiveRP.Core.WebApi
             services.AddHostedService<BackgroundQueriesWorker>();// run background queries, usually against an LLM Api
             services.AddHostedService<DynamicCharactersCreatorWorker>();// When an interactive query is completed and is of type DynamicCharacterCreation, queue a backgroundQuery to generate that character using an LLM Api
             services.AddHostedService<IllustratorMainAvatarsQueriesWorker>();// Parse the queued illustration images requests one by one and run them against an image provider such as ComfyUI to generate the image and move it to the right location for fluid usage by CohesiveRp backend and frontend.
+            services.AddHostedService<CharacterCardsQueriesWorker>();// run background tasks on operations specific on characters, such as generating a characterSheet, refining a character description, greetings, etc.
 
             services.AddControllers().AddJsonOptions(option =>
             {

@@ -267,6 +267,16 @@ namespace CohesiveRP.Storage.DataAccessLayer.Messages
                     }
 
                     await dbContext.SaveChangesAsync();
+
+                    // Update linked chat activity timestamp
+                    var linkedChat = dbContext.Chats.FirstOrDefault(f => f.ChatId == queryModel.ChatId);
+                    if (linkedChat != null)
+                    {
+                        linkedChat.LastActivityAtUtc = DateTime.UtcNow;
+                        dbContext.Chats.Update(linkedChat);
+                        await dbContext.SaveChangesAsync();
+                    }
+
                     return messageDbModel;
                 }
 

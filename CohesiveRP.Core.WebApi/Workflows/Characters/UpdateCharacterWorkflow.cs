@@ -45,6 +45,8 @@ public class UpdateCharacterWorkflow : IUpdateCharacterWorkflow
         currentCharacter.IncludeDescriptionInPrompt = requestDto.IncludeDescriptionInPrompt;
         currentCharacter.Tags = requestDto.Tags?.ToList();
         currentCharacter.ConciseDescription = requestDto.ConciseDescription;
+        currentCharacter.Scenario = requestDto.Scenario;
+        currentCharacter.Personality = requestDto.Personality;
         currentCharacter.AlternateGreetings = requestDto.AlternateGreetings?.ToList();
         currentCharacter.ImageGenerationConfiguration = requestDto.ImageGenerationConfiguration;
 

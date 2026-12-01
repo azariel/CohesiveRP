@@ -77,6 +77,8 @@ public class ExportCharacterCardWorkflow : IExportCharacterCardWorkflow
                     AlternateGreetings = character.AlternateGreetings,
                     Description = character.Description,
                     ImageGenerationConfiguration = character.ImageGenerationConfiguration,
+                    Scenario = character.Scenario,
+                    Personality = character.Personality,
                 },
                 CharacterSheet = null,
             }

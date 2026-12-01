@@ -50,7 +50,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
                     new ShareableContextLink
                     {
                         LinkedBuilder = this,
-                        Value = summaryDbModel.ShortTermSummaries.Select(s => s.SummaryEntryId).ToArray()
+                        Value = new[] { summaryDbModel.SummaryId }
                     });
         }
     }

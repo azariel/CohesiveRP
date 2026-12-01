@@ -27,6 +27,12 @@ namespace CohesiveRP.Core.WebApi.RequestDtos.Characters
         [JsonPropertyName("creator")]
         public string Creator { get; set; }
 
+        [JsonPropertyName("scenario")]
+        public string Scenario { get; set; }
+
+        [JsonPropertyName("personality")]
+        public string Personality { get; set; }
+
         [JsonPropertyName("firstMessage")]
         public string FirstMessage { get; set; }
 

@@ -7,6 +7,11 @@ namespace CohesiveRP.Storage.DataAccessLayer.Settings.Features
     {
         [JsonPropertyName("enableRelevantSummariesFeature")]
         public bool EnableRelevantSummariesFeature { get; set; }
+
+        [JsonPropertyName("enabledComfyUI")]
         public bool EnableComfyUI { get; set; } = false;
+
+        [JsonPropertyName("enableCharacterCardRefinements")]
+        public bool EnableCharacterCardRefinements { get; set; } = false;
     }
 }

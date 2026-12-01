@@ -13,6 +13,8 @@ using CohesiveRP.Core.WebApi.RequestDtos.Characters;
 using CohesiveRP.Core.WebApi.ResponseDtos.Characters;
 using CohesiveRP.Core.WebApi.Workflows.Characters.Abstractions;
 using CohesiveRP.Storage.DataAccessLayer.BackgroundQueries.BusinessObjects;
+using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements;
+using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements.BusinessObjects;
 using CohesiveRP.Storage.DataAccessLayer.Chats;
 using CohesiveRP.Storage.QueryModels.BackgroundQuery;
 using CohesiveRP.Storage.QueryModels.Chat;
@@ -107,6 +109,8 @@ public class ImportNewCharacterWorkflow : IImportNewCharacterWorkflow
                 FirstMessage = characterCardCRPv1.Data.Character.FirstMessage,
                 AlternateGreetings = characterCardCRPv1.Data.Character.AlternateGreetings,
                 ImageGenerationConfiguration = characterCardCRPv1.Data.Character.ImageGenerationConfiguration,
+                Scenario = characterCardCRPv1.Data.Character.Scenario,
+                Personality = characterCardCRPv1.Data.Character.Personality,
             };
 
         } else if (characterCardCCv3?.Data != null)
@@ -122,17 +126,9 @@ public class ImportNewCharacterWorkflow : IImportNewCharacterWorkflow
                 FirstMessage = characterCardCCv3.Data.FirstMessage,
                 AlternateGreetings = characterCardCCv3.Data.AlternateGreetings,
                 ImageGenerationConfiguration = new(),
+                Personality = characterCardCCv3.Data.Personality,
+                Scenario = characterCardCCv3.Data.Scenario,
             };
-
-            if (!string.IsNullOrWhiteSpace(characterCardCCv3.Data.Personality))
-            {
-                queryModel.Description += $"{Environment.NewLine}{Environment.NewLine}[Personality]{Environment.NewLine}{characterCardCCv3.Data.Personality}";
-            }
-
-            if (!string.IsNullOrWhiteSpace(characterCardCCv3.Data.Scenario))
-            {
-                queryModel.FirstMessage += $"{Environment.NewLine}{Environment.NewLine}[Scenario]{Environment.NewLine}{characterCardCCv3.Data.Scenario}";
-            }
 
         } else if (characterCardCharaJanitorAI != null)
         {
@@ -143,27 +139,15 @@ public class ImportNewCharacterWorkflow : IImportNewCharacterWorkflow
                 Name = charName,
                 Creator = "",
                 CreatorNotes = "",
-                Description = string.Empty,// Defined below
+                Description = characterCardCharaJanitorAI.Description,
                 IncludeDescriptionInPrompt = true,
                 Tags = [],
-                FirstMessage = string.Empty,// Defined below,
+                FirstMessage = characterCardCharaJanitorAI.FirstMessage,
                 AlternateGreetings = null,
                 ImageGenerationConfiguration = new(),
+                Personality = characterCardCharaJanitorAI.Personality,
+                Scenario = characterCardCharaJanitorAI.Scenario,
             };
-
-            if (!string.IsNullOrWhiteSpace(characterCardCharaJanitorAI.Personality))
-            {
-                queryModel.Description += $"[{charName} Personality]{Environment.NewLine}{characterCardCharaJanitorAI.Personality}{Environment.NewLine}{Environment.NewLine}[{charName} Description]{Environment.NewLine}";
-            }
-
-            queryModel.Description += characterCardCharaJanitorAI.Description;
-
-            if (!string.IsNullOrWhiteSpace(characterCardCharaJanitorAI.Scenario))
-            {
-                queryModel.FirstMessage += $"[Scenario]{Environment.NewLine}{characterCardCharaJanitorAI.Scenario}{Environment.NewLine}{Environment.NewLine}[First Message]{Environment.NewLine}";
-            }
-
-            queryModel.FirstMessage += characterCardCharaJanitorAI.FirstMessage;
         }
 
         CharacterDbModel importCharacterResult = await storageService.AddCharacterAsync(queryModel);
@@ -245,7 +229,7 @@ public class ImportNewCharacterWorkflow : IImportNewCharacterWorkflow
 
         // Post-import background queries to enhance and standardize the imported character
         // This could lead to a cleanup of the description to split the initial scenario/backstory, the actual character, the requirements to the LLM, etc. May also clean up the first message (asterisks are for thoughts in cohesiveRP, etc). Once that's cleaned up, if the characterCard represents a single character (and not a narrator), it may generate a characterSheet automatically, possibly also the initial illustrations for this character, etc.
-
+        await QueueCharacterCardRefinerBackgroundTasks(importCharacterResult);
 
         // Convert DbModel to an acceptable web model (without sensitive information)
         var responseDto = new CharacterResponseDto
@@ -265,26 +249,99 @@ public class ImportNewCharacterWorkflow : IImportNewCharacterWorkflow
                 LastActivityAtUtc = importCharacterResult.LastActivityAtUtc,
                 CreatedAtUtc = importCharacterResult.CreatedAtUtc,
                 ImageGenerationConfiguration = importCharacterResult.ImageGenerationConfiguration,
+                Scenario = importCharacterResult.Scenario,
+                Personality = importCharacterResult.Personality,
             }
         };
 
         return responseDto;
     }
 
-    // TODO
-    //internal async Task<bool> QueueCharacterCardCleanupQueriesAsync(ChatDbModel chat)
-    //{
-    //    var backgroundQueryModel = new CreateBackgroundQueryQueryModel
-    //    {
-    //        ChatId = chat.ChatId,
-    //        Priority = BackgroundQueryPriority.Low,
-    //        DependenciesTags = Enum.GetValues<BackgroundQuerySystemTags>().Except([BackgroundQuerySystemTags.dynamicCharacterCreation]).Select(s => s.ToString()).ToList(),
-    //        Tags = [BackgroundQuerySystemTags.characterCardDescriptionCleanup.ToString()],
-    //    };
+    private async Task QueueCharacterCardRefinerBackgroundTasks(CharacterDbModel characterToRefine)
+    {
+        if(characterToRefine == null)
+        {
+            // nothing to refine
+            return;
+        }
 
-    //    if (await storageService.AddBackgroundQueryAsync(backgroundQueryModel) == null)
-    //        return false;
+        var settings = await storageService.GetGlobalSettingsAsync();
+        if(!settings.FeaturesSettings.EnableCharacterCardRefinements)
+        {
+            return;
+        }
 
-    //    return true;
-    //}
+        // We want to queue a refining task for the character's description, but also for the scenario field, for a character sheet and for every single greetings. We also want to keep the original fields in storage for reference.
+
+        // Start by refining the Scenario to keep only the scenario around that character, nothing else, no LLM instructions, etc.
+        await storageService.AddCharacterCardRefinementQueryAsync(
+            new CharacterCardRefinementDbModel()
+            {
+                CharacterId = characterToRefine.CharacterId,
+                DependenciesTags = [],
+                Tags = [CharacterCardRefinementTaskTag.Scenario.ToString()],
+            }
+        );
+
+        // Then, we want to refine the character description. It should contains only the description.
+        await storageService.AddCharacterCardRefinementQueryAsync(
+            new CharacterCardRefinementDbModel()
+            {
+                CharacterId = characterToRefine.CharacterId,
+                DependenciesTags = [CharacterCardRefinementTaskTag.Scenario.ToString()],
+                Tags = [CharacterCardRefinementTaskTag.Description.ToString()],
+            }
+        );
+
+        // Then, we want to refine the character personality. It should contains only a few key points around the personality.
+        await storageService.AddCharacterCardRefinementQueryAsync(
+            new CharacterCardRefinementDbModel()
+            {
+                CharacterId = characterToRefine.CharacterId,
+                DependenciesTags = [CharacterCardRefinementTaskTag.Description.ToString()],
+                Tags = [CharacterCardRefinementTaskTag.Personality.ToString()],
+            }
+        );
+
+        // Then, we want to refine the concise description, which is what is always injected to the LLM so that it knows when to play that character
+        await storageService.AddCharacterCardRefinementQueryAsync(
+            new CharacterCardRefinementDbModel()
+            {
+                CharacterId = characterToRefine.CharacterId,
+                DependenciesTags = [CharacterCardRefinementTaskTag.Personality.ToString()],
+                Tags = [CharacterCardRefinementTaskTag.ConciseDescription.ToString()],
+            }
+        );
+
+        // Then, the first message, which is the main 'greeting'
+        await storageService.AddCharacterCardRefinementQueryAsync(
+            new CharacterCardRefinementDbModel()
+            {
+                CharacterId = characterToRefine.CharacterId,
+                DependenciesTags = [CharacterCardRefinementTaskTag.ConciseDescription.ToString()],
+                Tags = [CharacterCardRefinementTaskTag.FirstMessage.ToString()],
+            }
+        );
+
+        // Also refine the alternate greetings
+        if(characterToRefine.AlternateGreetings != null)
+        {
+            for (int i = 0; i < characterToRefine.AlternateGreetings.Count; i++)
+            {
+                string greeting = characterToRefine.AlternateGreetings[i];
+                if (string.IsNullOrWhiteSpace(greeting))
+                    continue;
+
+                await storageService.AddCharacterCardRefinementQueryAsync(
+                    new CharacterCardRefinementDbModel()
+                    {
+                        CharacterId = characterToRefine.CharacterId,
+                        DependenciesTags = [CharacterCardRefinementTaskTag.FirstMessage.ToString()],
+                        Tags = [CharacterCardRefinementTaskTag.Greeting.ToString()],
+                        Metadata = $"{i}",
+                    }
+                );
+            }
+        }
+    }
 }

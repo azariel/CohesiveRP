@@ -155,6 +155,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                     {
                         EnableRelevantSummariesFeature = true,
                         EnableComfyUI = true,
+                        EnableCharacterCardRefinements = true,
                     },
                     // TODO: replace this dev option
                     LLMProviders = new List<LLMProviderConfig>()

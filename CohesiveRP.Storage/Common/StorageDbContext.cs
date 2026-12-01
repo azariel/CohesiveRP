@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using CohesiveRP.Storage.DataAccessLayer.AIQueries;
+using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.NarrativeArchitecture;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.NarrativeDirection;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.ProseGuardian;
@@ -118,6 +119,8 @@ namespace CohesiveRP.Storage.Common
         public DbSet<LorebookInstanceDbModel> LorebookInstances { get; set; }
 
         public DbSet<InteractiveUserInputDbModel> InteractiveUserInputQueries { get; set; }
+
+        public DbSet<CharacterCardRefinementDbModel> CharacterCardRefinementQueries { get; set; }
 
         public DbSet<IllustrationQueryDbModel> IllustrationQueries { get; set; }
 

@@ -47,6 +47,8 @@ public class GetCharacterByIdWorkflow : IGetCharacterByIdWorkflow
                 IncludeDescriptionInPrompt = character.IncludeDescriptionInPrompt,
                 Tags = character.Tags,
                 ConciseDescription = character.ConciseDescription,
+                Scenario = character.Scenario,
+                Personality = character.Personality,
                 FirstMessage = character.FirstMessage,
                 AlternateGreetings = character.AlternateGreetings,
                 LastActivityAtUtc = character.LastActivityAtUtc,

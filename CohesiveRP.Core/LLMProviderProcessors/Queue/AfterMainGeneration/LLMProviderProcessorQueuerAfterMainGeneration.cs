@@ -19,29 +19,12 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Queue.AfterPostGeneration
             bool operationResult = true;
 
             // Queue cohesion queries to refine the AI reply
-            //operationResult &= await QueueCharactersAdherenceAsync(chat);
             operationResult &= await QueueProseValidatorAsync(chat);// Will trigger ProseEditor, StyleValidator and StyleEditor when required
 
             // Queue a query that'll run after the final reply is sent to the User so that we can reflect on the replied prose for the next turn
             operationResult &= await QueueProseGuardianAsync(chat);
 
             return operationResult;
-        }
-
-        internal async Task<bool> QueueCharactersAdherenceAsync(ChatDbModel chat)
-        {
-            var backgroundQueryModel = new CreateBackgroundQueryQueryModel
-            {
-                ChatId = chat.ChatId,
-                Priority = BackgroundQueryPriority.Highest,
-                DependenciesTags = [BackgroundQuerySystemTags.main.ToString()],// must run directly after main without delay
-                Tags = [BackgroundQuerySystemTags.charactersAdherenceEnforcement.ToString()],
-            };
-
-            if (await storageService.AddBackgroundQueryAsync(backgroundQueryModel) == null)
-                return false;
-
-            return true;
         }
 
         internal async Task<bool> QueueProseValidatorAsync(ChatDbModel chat)

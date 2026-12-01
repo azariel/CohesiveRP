@@ -112,10 +112,11 @@ namespace CohesiveRP.Core.LLMProviderProcessors.DynamicCharacterCreator
                 // Remove any characterSheet matching the name of the character we're adding if they don't link to a valid blueprint
                 string newCharacterName = $"{characterSheetFromLLMApiResponse.FirstName} {characterSheetFromLLMApiResponse.LastName}".Trim();
                 var characterSheetsToRemove = currentCharacterSheetsInstancesInChat.CharacterSheetInstances.Where(w =>
-                w.CharacterSheetId == null &&
-                newCharacterName.Equals(w.CharacterSheet.FirstName, StringComparison.InvariantCultureIgnoreCase) ||
-                newCharacterName.Equals(w.CharacterSheet.LastName, StringComparison.InvariantCultureIgnoreCase) ||
-                newCharacterName.Equals($"{w.CharacterSheet.FirstName.ToLowerInvariant()} {w.CharacterSheet.LastName?.ToLowerInvariant()}", StringComparison.InvariantCultureIgnoreCase));
+                    w.CharacterSheetId == null && (
+                        newCharacterName.Equals(w.CharacterSheet.FirstName, StringComparison.InvariantCultureIgnoreCase) ||
+                        newCharacterName.Equals(w.CharacterSheet.LastName, StringComparison.InvariantCultureIgnoreCase) ||
+                        newCharacterName.Equals($"{w.CharacterSheet.FirstName.ToLowerInvariant()} {w.CharacterSheet.LastName?.ToLowerInvariant()}", StringComparison.InvariantCultureIgnoreCase)
+                    ));
 
                 if (characterSheetsToRemove.Any())
                 {
@@ -203,7 +204,7 @@ namespace CohesiveRP.Core.LLMProviderProcessors.DynamicCharacterCreator
                 });
 
                 var characterSheetInstanceDbModel = await storageService.UpdateCharacterSheetsInstanceAsync(currentCharacterSheetsInstancesInChat);
-                if (characterSheetDbModel == null)
+                if (characterSheetInstanceDbModel == null)
                 {
                     LoggingManager.LogToFile("43c70781-064f-493c-8dbf-4e35e992b341", $"Couldn't complete backgroundTask [{backgroundQueryDbModel.BackgroundQueryId}] of Type [{tag}]. Couldn't update characterSheetInstances tied to chatId [{backgroundQueryDbModel.ChatId}] in storage.");
                     backgroundQueryDbModel.Content = null;

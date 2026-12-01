@@ -431,7 +431,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder
             // inject the definition for the skills (action category) that are currently being used in the scene, so that we ONLY inject the skills that are relevant CURRENTLY for the LLM
             if (skillsInPlayInCurrentScene.Count > 0)
             {
-                str.AppendLine($"</skills_definition>");
+                str.AppendLine($"<skills_definition>");
                 foreach (var skillActionCategory in skillsInPlayInCurrentScene)
                 {
                     str.AppendLine($"<{skillActionCategory}>{GetSkillActionCategoryDefinition(skillActionCategory)}</{skillActionCategory}>");

@@ -13,6 +13,7 @@ using CohesiveRP.Core.Utils.Characters;
 using CohesiveRP.Storage.DataAccessLayer.AIQueries;
 using CohesiveRP.Storage.DataAccessLayer.BackgroundQueries.BusinessObjects;
 using CohesiveRP.Storage.DataAccessLayer.Chats;
+using CohesiveRP.Storage.DataAccessLayer.InteractiveUserInputQueries.BusinessObjects;
 using CohesiveRP.Storage.DTOs;
 using CohesiveRP.Storage.QueryModels.BackgroundQuery;
 using CohesiveRP.Storage.QueryModels.Chat;
@@ -21,6 +22,8 @@ namespace CohesiveRP.Core.LLMProviderProcessors.DynamicCharacterCreator
 {
     internal class DynamicCharacterCreatorLLMQueryProcessor : LLMQueryProcessor
     {
+        public const int NB_RETRIES_LIMIT = 5;
+
         public DynamicCharacterCreatorLLMQueryProcessor(
             ChatCompletionPresetType completionPresetType,
             BackgroundQuerySystemTags tag,
@@ -83,6 +86,9 @@ namespace CohesiveRP.Core.LLMProviderProcessors.DynamicCharacterCreator
                     IncludeDescriptionInPrompt = false,
                     Name = characterFromLLMApi.Name.Trim(),
                     ImageGenerationConfiguration = new(),
+                    ConciseDescription = null,
+                    Scenario = null,
+                    Personality = null,// TODO: generate one here
                 };
 
                 CharacterDbModel characterDbModel = await storageService.AddCharacterAsync(dbModel);
@@ -99,6 +105,7 @@ namespace CohesiveRP.Core.LLMProviderProcessors.DynamicCharacterCreator
 
                 // Update the chat to include that character
                 var chat = await storageService.GetChatAsync(backgroundQueryDbModel.ChatId);
+                bool chatUpdated = false;
                 if (chat != null)
                 {
                     if (chat.CharacterIds.All(a => a != characterDbModel.CharacterId))
@@ -106,7 +113,16 @@ namespace CohesiveRP.Core.LLMProviderProcessors.DynamicCharacterCreator
                         chat.CharacterIds.Add(characterDbModel.CharacterId);
                     }
 
-                    await storageService.UpdateChatAsync(chat);
+                    chatUpdated = await storageService.UpdateChatAsync(chat);
+                }
+
+                if (!chatUpdated)
+                {
+                    // Clean up the orphan character
+                    await storageService.DeleteCharacterAsync(characterDbModel);
+                    LoggingManager.LogToFile("543074253-0e7d-4720-8ece-66cd985e9c94", $"Couldn't update chat to include character [{characterDbModel.Name}]. Character that was created dynamically for this (now missing) chat was deleted.");
+                    backgroundQueryDbModel.Status = BackgroundQueryStatus.Completed;
+                    return true;
                 }
 
                 // At this point, the character has been created successfully in the storage, we need to queue a backgroundQuery to create the related CharacterSheet and then the CharacterSheetInstance to link the character to the chat.
@@ -119,9 +135,38 @@ namespace CohesiveRP.Core.LLMProviderProcessors.DynamicCharacterCreator
             {
                 LoggingManager.LogToFile("ffbae5ea-622f-497d-9bd1-f3b31d04803b", $"Couldn't complete backgroundTask [{backgroundQueryDbModel.BackgroundQueryId}]. Task will be set to Pending status for re-generation.", e);
                 backgroundQueryDbModel.Content = null;
-                backgroundQueryDbModel.Status = BackgroundQueryStatus.Pending;
                 backgroundQueryDbModel.RetryCount++;
+
+                // If we've exceeded retry limit, give up and mark as error
+                if (backgroundQueryDbModel.RetryCount >= NB_RETRIES_LIMIT)
+                {
+                    // This backgroundQuery goes to Error, but the interactive query (if any) does so too
+                    backgroundQueryDbModel.Status = BackgroundQueryStatus.Error;
+                    await MarkInteractiveQueryErrorAsync();
+                }
+                else
+                {
+                    backgroundQueryDbModel.Status = BackgroundQueryStatus.Pending;
+                }
+                
                 return false;
+            }
+        }
+
+        private async Task MarkInteractiveQueryErrorAsync()
+        {
+            if (string.IsNullOrWhiteSpace(backgroundQueryDbModel.LinkedId))
+                return;
+
+            var interactiveQueries = await storageService.GetInteractiveUserInputQueriesAsync(q => q.InteractiveUserInputQueryId == backgroundQueryDbModel.LinkedId);
+            if (interactiveQueries == null || interactiveQueries.Length <= 0)
+                return;
+
+            // All dependent interactive queries are set in Error
+            foreach(var interactiveQuery in interactiveQueries)
+            {
+                interactiveQuery.Status = InteractiveUserInputStatus.Error;
+                await storageService.UpdateInteractiveUserInputQueryAsync(interactiveQuery);
             }
         }
 

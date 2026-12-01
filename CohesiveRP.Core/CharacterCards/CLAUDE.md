@@ -20,7 +20,6 @@ Caution: the "remove the existing chunk" guards in the three `TryWriteFormat` me
 ## Files
 - `ICharacterCard`: marker interface.
 - `Loaders/CCv3|Chara|CohesiveRPv1/BusinessObjects`: JSON DTOs (property names must stay exactly as in the spec; deserialization is case-sensitive for CCv3/Chara). `CCv3CharacterLorebook`/`CCv3CharacterLorebookEntry` model the embedded lorebook.
-- `CharacterCardType.cs`: commented-out enum, not used.
 - Namespaces are not aligned with folders: all three loaders are in `CohesiveRP.Core.CharacterCards.Loaders.CCv3`.
 
 ## How it interacts with the rest

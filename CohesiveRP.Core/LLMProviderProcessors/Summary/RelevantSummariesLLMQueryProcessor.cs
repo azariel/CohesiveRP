@@ -76,7 +76,7 @@ namespace CohesiveRP.Core.LLMProviderManager.Main
                     return false;
                 }
 
-                summaryDbModel.RelevantSummaryInformationFromMostRecentStoryContext = $"<summary_short_term>{Environment.NewLine}{responseDto.ShortTermSummaries}{Environment.NewLine}</summary_short_term>{Environment.NewLine}<summary_medium_term>{Environment.NewLine}{responseDto.MediumTermSummaries}{Environment.NewLine}</summary_medium_term>{Environment.NewLine}<summary_long_term>{Environment.NewLine}{responseDto.LongTermSummaries}{Environment.NewLine}</summary_long_term>{Environment.NewLine}<summary_very_long_term>{Environment.NewLine}{responseDto.LongTermSummaries}{Environment.NewLine}</summary_very_long_term>{Environment.NewLine}";
+                summaryDbModel.RelevantSummaryInformationFromMostRecentStoryContext = $"<summary_short_term>{Environment.NewLine}{responseDto.ShortTermSummaries}{Environment.NewLine}</summary_short_term>{Environment.NewLine}<summary_medium_term>{Environment.NewLine}{responseDto.MediumTermSummaries}{Environment.NewLine}</summary_medium_term>{Environment.NewLine}<summary_long_term>{Environment.NewLine}{responseDto.LongTermSummaries}{Environment.NewLine}</summary_long_term>{Environment.NewLine}<summary_very_long_term>{Environment.NewLine}{responseDto.VeryLongTermSummaries}{Environment.NewLine}</summary_very_long_term>{Environment.NewLine}";
                 await storageService.UpdateSummaryAsync(summaryDbModel);
 
                 backgroundQueryDbModel.EndFocusedGenerationDateTimeUtc = DateTime.UtcNow;

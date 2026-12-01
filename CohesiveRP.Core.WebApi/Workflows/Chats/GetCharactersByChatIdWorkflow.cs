@@ -67,6 +67,8 @@ public class GetCharactersByChatIdWorkflow : IGetCharactersByChatIdWorkflow
                 IncludeDescriptionInPrompt = s.IncludeDescriptionInPrompt,
                 Tags = s.Tags,
                 ConciseDescription = s.ConciseDescription,
+                Scenario = s.Scenario,
+                Personality = s.Personality,
                 FirstMessage = s.FirstMessage,
                 AlternateGreetings = s.AlternateGreetings,
                 LastActivityAtUtc = s.LastActivityAtUtc,

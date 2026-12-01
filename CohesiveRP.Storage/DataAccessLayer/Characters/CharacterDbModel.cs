@@ -40,6 +40,12 @@ namespace CohesiveRP.Storage.DataAccessLayer.Chats
         [MaxLength(8196)]
         public string FirstMessage { get; set; }
 
+        [MaxLength(8196)]
+        public string Scenario { get; set; }
+
+        [MaxLength(1024)]
+        public string Personality { get; set; }
+
         [JsonValueConverter]
         public List<string> AlternateGreetings { get; set; }
 

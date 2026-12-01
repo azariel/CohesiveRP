@@ -3,6 +3,7 @@ using CohesiveRP.Common.Diagnostics;
 using CohesiveRP.Common.Serialization;
 using CohesiveRP.Common.Utils.Parsers;
 using CohesiveRP.Storage.Common;
+using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements;
 using CohesiveRP.Storage.DataAccessLayer.Chats;
 using CohesiveRP.Storage.QueryModels.Chat;
 using Microsoft.EntityFrameworkCore;
@@ -18,12 +19,14 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
         private readonly IDbContextFactory<StorageDbContext> contextFactory;
         private readonly ICharacterSheetsDal characterSheetsDal;
         private readonly IChatsDal chatsDal;
+        private readonly ICharacterCardRefinementDal characterCardRefinementDal;
 
-        public CharactersDal(JsonSerializerOptions jsonSerializerOptions, IDbContextFactory<StorageDbContext> contextFactory, ICharacterSheetsDal characterSheetsDal, IChatsDal chatsDal) : base(jsonSerializerOptions)
+        public CharactersDal(JsonSerializerOptions jsonSerializerOptions, IDbContextFactory<StorageDbContext> contextFactory, ICharacterSheetsDal characterSheetsDal, IChatsDal chatsDal, ICharacterCardRefinementDal characterCardRefinementDal) : base(jsonSerializerOptions)
         {
             this.contextFactory = contextFactory;
             this.characterSheetsDal = characterSheetsDal;
             this.chatsDal = chatsDal;
+            this.characterCardRefinementDal = characterCardRefinementDal;
 
             using var dbContext = contextFactory.CreateDbContext();
             dbContext.Database.EnsureCreated();
@@ -81,6 +84,8 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                     LastActivityAtUtc = DateTime.UtcNow,
                     InherentLorebookIds = queryModel.InherentLorebookIds,
                     ImageGenerationConfiguration = queryModel.ImageGenerationConfiguration,
+                    Scenario = queryModel.Scenario,
+                    Personality = queryModel.Personality,
                 };
 
                 EntityEntry<CharacterDbModel> result = await dbContext.Characters.AddAsync(CharacterDbModel);
@@ -125,6 +130,8 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                 character.ConciseDescription = characterDbModel.ConciseDescription;
                 character.InherentLorebookIds = characterDbModel.InherentLorebookIds;
                 character.ImageGenerationConfiguration = characterDbModel.ImageGenerationConfiguration;
+                character.Scenario = characterDbModel.Scenario;
+                character.Personality = characterDbModel.Personality;
 
                 EntityEntry<CharacterDbModel> result = dbContext.Characters.Update(character);
                 if (result.State != EntityState.Modified)
@@ -181,6 +188,13 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                     }
 
                     await chatsDal.UpdateChatAsync(chatToClean);
+                }
+
+                // Also clean any CharacterCardRefinements that is queued or ongoing for this character
+                var characterCardRefinementsToClean = await characterCardRefinementDal.GetCharacterCardRefinementQueriesAsync(f => f.CharacterId == character.CharacterId);
+                foreach(var characterCardRefinementToClean in characterCardRefinementsToClean)
+                {
+                    await characterCardRefinementDal.DeleteCharacterCardRefinementQueryAsync(characterCardRefinementToClean.CharacterCardRefinementQueryId);
                 }
 
                 await dbContext.SaveChangesAsync();

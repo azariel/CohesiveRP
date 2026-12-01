@@ -13,7 +13,7 @@ using CohesiveRP.Storage.DataAccessLayer.InteractiveUserInputQueries;
 using CohesiveRP.Storage.DataAccessLayer.Pathfinder.ChatCharactersRolls.BusinessObjects;
 using Microsoft.Extensions.Hosting;
 
-namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters.DynamicCharactersCreator
+namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
 {
     public class IllustratorMainAvatarsQueriesWorker : BackgroundService
     {
@@ -47,6 +47,9 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters.DynamicCharacters
             {
                 try
                 {
+                    if(stoppingToken.IsCancellationRequested)
+                        return;
+                        
                     // Check if there's any available query to process
                     var (lockedQuery, originalStatus) = await LockNextPendingQueryIfAnyAsync();
 
@@ -508,13 +511,9 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters.DynamicCharacters
         private async Task<(IllustrationQueryDbModel, IllustratorQueryStatus)> LockNextPendingQueryIfAnyAsync()
         {
             var allPendingQueries = await storageService.GetIllustrationQueriesAsync(g => g.Status == IllustratorQueryStatus.Pending || g.Status == IllustratorQueryStatus.Error);
-            if (allPendingQueries.Length <= 0)
+            if (allPendingQueries == null || allPendingQueries.Length <= 0)
             {
-                allPendingQueries = await storageService.GetIllustrationQueriesAsync(g => g.Status == IllustratorQueryStatus.Pending || g.Status == IllustratorQueryStatus.Error || g.Status == IllustratorQueryStatus.PartialCompletion);
-                if (allPendingQueries.Length <= 0)
-                {
-                    return (null, default);
-                }
+                return (null, default);
             }
 
             allPendingQueries = allPendingQueries.OrderBy(o => o.Status).ThenBy(t => t.Expressions?.Count ?? 0).ThenBy(t => t.CreatedAtUtc).ToArray();

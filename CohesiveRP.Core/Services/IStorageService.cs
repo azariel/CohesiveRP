@@ -1,4 +1,5 @@
 ﻿using CohesiveRP.Storage.DataAccessLayer.AIQueries;
+using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.NarrativeArchitecture;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.NarrativeDirection;
 using CohesiveRP.Storage.DataAccessLayer.ChatAdditions.ProseGuardian;
@@ -46,7 +47,7 @@ namespace CohesiveRP.Core.Services
         Task<bool> UpdateChatCompletionPresetAsync(ChatCompletionPresetsDbModel currentChatCompletionPreset);
         Task<bool> DeleteChatCompletionPresetAsync(string chatCompletionPresetId);
 
-        // BackgroundQueries
+        // BackgroundQueries (background tasks)
         Task<BackgroundQueryDbModel> AddBackgroundQueryAsync(CreateBackgroundQueryQueryModel queryModel);
         Task<BackgroundQueryDbModel> GetBackgroundQueryAsync(string queryId);
         Task<BackgroundQueryDbModel[]> GetBackgroundQueriesByChatIdAsync(string chatId);
@@ -55,6 +56,29 @@ namespace CohesiveRP.Core.Services
         Task<bool> UpdateBackgroundQueryAsync(BackgroundQueryDbModel backgroundQueryDbModel);
         Task<bool> DeleteQueryByIdAsync(string lLMApiQueryId);
         Task<bool> DeleteBackgroundQueriesByChatIdAsync(string chatId);
+
+        // InteractiveUserInputQuery (background tasks)
+        Task<InteractiveUserInputDbModel[]> GetInteractiveUserInputQueriesAsync(Func<InteractiveUserInputDbModel, bool> func);
+        Task<InteractiveUserInputDbModel[]> GetInteractiveUserInputQueriesAsync();
+        Task<InteractiveUserInputDbModel> AddInteractiveUserInputQueryAsync(InteractiveUserInputDbModel interactiveUserInputDbModel);
+        Task<bool> UpdateInteractiveUserInputQueryAsync(InteractiveUserInputDbModel interactiveUserInputDbModel);
+        Task<bool> DeleteInteractiveUserInputQueryAsync(string interactiveUserInputDbModel);
+        Task<bool> DeleteInteractiveUserInputQueryAsync(Func<InteractiveUserInputDbModel, bool> func);
+
+        // IllustrationQueries (background tasks)
+        Task<IllustrationQueryDbModel[]> GetIllustrationQueriesAsync(Func<IllustrationQueryDbModel, bool> func);
+        Task<IllustrationQueryDbModel> AddIllustrationQueryAsync(IllustrationQueryDbModel illustrationQueryDbModel);
+        Task<bool> UpdateIllustrationQueryAsync(IllustrationQueryDbModel illustrationQueryDbModel);
+        Task<bool> DeleteIllustrationQueryAsync(string illustrationQueryId);
+        Task<bool> DeleteIllustrationQueryAsync(Func<IllustrationQueryDbModel, bool> func);
+
+        // CharacterCardsQueries (background tasks)
+        Task<CharacterCardRefinementDbModel[]> GetCharacterCardRefinementQueriesAsync(Func<CharacterCardRefinementDbModel, bool> func);
+        Task<CharacterCardRefinementDbModel[]> GetCharacterCardRefinementQueriesAsync();
+        Task<CharacterCardRefinementDbModel> AddCharacterCardRefinementQueryAsync(CharacterCardRefinementDbModel dbModel);
+        Task<bool> UpdateCharacterCardRefinementQueryAsync(CharacterCardRefinementDbModel dbModel);
+        Task<bool> DeleteCharacterCardRefinementQueryAsync(string characterCardRefinementQueryId);
+        Task<bool> DeleteCharacterCardRefinementQueryAsync(Func<CharacterCardRefinementDbModel, bool> func);
 
         // Summary
         Task<ISummaryEntryDbModel> AddShortTermSummaryAsync(CreateSummaryQueryModel queryModel);
@@ -139,21 +163,6 @@ namespace CohesiveRP.Core.Services
 
         // LLMQueries
         Task<LLMApiQueryDbModel> AddNewQueryAsync(LLMApiQueryDbModel newQuery);
-
-        // InteractiveUserInputQuery
-        Task<InteractiveUserInputDbModel[]> GetInteractiveUserInputQueriesAsync(Func<InteractiveUserInputDbModel, bool> func);
-        Task<InteractiveUserInputDbModel[]> GetInteractiveUserInputQueriesAsync();
-        Task<InteractiveUserInputDbModel> AddInteractiveUserInputQueryAsync(InteractiveUserInputDbModel interactiveUserInputDbModel);
-        Task<bool> UpdateInteractiveUserInputQueryAsync(InteractiveUserInputDbModel interactiveUserInputDbModel);
-        Task<bool> DeleteInteractiveUserInputQueryAsync(string interactiveUserInputDbModel);
-        Task<bool> DeleteInteractiveUserInputQueryAsync(Func<InteractiveUserInputDbModel, bool> func);
-
-        // IllustrationQueries
-        Task<IllustrationQueryDbModel[]> GetIllustrationQueriesAsync(Func<IllustrationQueryDbModel, bool> func);
-        Task<IllustrationQueryDbModel> AddIllustrationQueryAsync(IllustrationQueryDbModel illustrationQueryDbModel);
-        Task<bool> UpdateIllustrationQueryAsync(IllustrationQueryDbModel illustrationQueryDbModel);
-        Task<bool> DeleteIllustrationQueryAsync(string illustrationQueryId);
-        Task<bool> DeleteIllustrationQueryAsync(Func<IllustrationQueryDbModel, bool> func);
 
         // CharactersCohesionEnforcement
         Task<CharactersCohesionEnforcementDbModel[]> GetCharactersCohesionEnforcementsAsync(Func<CharactersCohesionEnforcementDbModel, bool> func);

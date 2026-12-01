@@ -98,7 +98,7 @@ Pipeline intent: validate the last AI message and apply only *safe*, surgical ed
 - `ProseEdition` / `StyleEdition` apply a `FindReplaceResultDto` with the same kind of guards (duplicated logic; if you change one, change the others and `ProseMutationApplier`).
 - `StyleValidator` stores style recommendations and queues `StyleEdition`.
 - Current wiring: `QueueProcessorsOnAfterMainGeneration` only queues `proseValidator` and `proseGuardian`. The editor/style-validator/style-editor/adherence queue methods exist but are unused, and `proseValidator` does not chain to them. The dependency lists are already prepared for re-enabling them.
-- `CharactersCohesionEnforcement` / `CharactersAdherenceEnforcement`: store a JSON report (`CharactersCohesionEnforcement` row per chat) that `PromptContext/.../CharactersCohesionEnforcerBuilder` injects into the next main prompt so characters keep acting in character.
+- `CharactersCohesionEnforcement`: stores a JSON report (`CharactersCohesionEnforcement` row per chat) that `PromptContext/.../CharactersCohesionEnforcerBuilder` injects into the next main prompt so characters keep acting in character.
 
 ### `ChatAdditions/` - steering the *next* reply
 (Detailed rules: `ChatAdditions/CLAUDE.md`.)

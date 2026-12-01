@@ -26,6 +26,12 @@ namespace CohesiveRP.Storage.DTOs
         [JsonPropertyName("firstMessage")]
         public string FirstMessage { get; set; }
 
+        [JsonPropertyName("scenario")]
+        public string Scenario { get; set; }
+
+        [JsonPropertyName("personality")]
+        public string Personality { get; set; }
+
         [JsonPropertyName("alternateGreetings")]
         public List<string> AlternateGreetings { get; set; }
 

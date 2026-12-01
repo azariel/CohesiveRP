@@ -119,9 +119,7 @@ namespace CohesiveRP.Core.LLMProviderManager
                     new SceneTrackerValidatorLLMQueryProcessor(ChatCompletionPresetType.SceneTrackerValidator, BackgroundQuerySystemTags.sceneTrackerValidator, queryModel, promptContextBuilderFactory, promptContextElementBuilderFactory, storageService, httpLLMApiProviderService, summaryService, sceneTrackerPostProcess),
                 BackgroundQuerySystemTags.sceneTrackerRefiner =>
                     new SceneTrackerRefinerLLMQueryProcessor(ChatCompletionPresetType.SceneTrackerRefiner, BackgroundQuerySystemTags.sceneTrackerRefiner, queryModel, promptContextBuilderFactory, promptContextElementBuilderFactory, storageService, httpLLMApiProviderService, summaryService, sceneTrackerPostProcess),
-                BackgroundQuerySystemTags.charactersAdherenceEnforcement =>
-                    new CharactersAdherenceEnforcementLLMQueryProcessor(ChatCompletionPresetType.CharactersAdherenceEnforcement, BackgroundQuerySystemTags.charactersAdherenceEnforcement, queryModel, promptContextBuilderFactory, promptContextElementBuilderFactory, storageService, httpLLMApiProviderService, summaryService),
-                BackgroundQuerySystemTags.proseValidator =>
+                                BackgroundQuerySystemTags.proseValidator =>
                     new ProseValidatorLLMQueryProcessor(ChatCompletionPresetType.ProseValidator, BackgroundQuerySystemTags.proseValidator, queryModel, promptContextBuilderFactory, promptContextElementBuilderFactory, storageService, httpLLMApiProviderService, summaryService),
                 BackgroundQuerySystemTags.proseEdition =>
                     new ProseEditionLLMQueryProcessor(ChatCompletionPresetType.ProseEdition, BackgroundQuerySystemTags.proseEdition, queryModel, promptContextBuilderFactory, promptContextElementBuilderFactory, storageService, httpLLMApiProviderService, summaryService),

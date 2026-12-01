@@ -151,7 +151,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.InteractiveUserInputQueries
                 var result = dbContext.InteractiveUserInputQueries.Remove(item);
                 if (result.State != EntityState.Deleted)
                 {
-                    LoggingManager.LogToFile("9f0cf225-3d2e-4b80-9d0b-7342a60b7fda", $"Error when deleting a specific InteractiveUserInputQuery [{interactionUserInputQueryId}]. State was [{result.State}]. Result: [{JsonCommonSerializer.SerializeToString(result)}]..");
+                    LoggingManager.LogToFile("9f0cf225-3d2e-4b80-9d0b-7342a60b7fda", $"Error when deleting a specific InteractiveUserInputQuery [{interactionUserInputQueryId}]. State was [{result.State}]. Result: [{JsonCommonSerializer.SerializeToString(result)}].");
                     return false;
                 }
 

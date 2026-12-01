@@ -93,7 +93,10 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Cohesion
 
                 if (result.Recommendations.Length <= 0)
                 {
-                    // The validator didn't find any recommendations, the current prose is alright
+                    // The validator didn't find any recommendations, the current prose is alright.
+                    // Clear any stale recommendations from previous turns.
+                    linkedProseInStorage.Content = new ProseCohesionElement();
+                    await storageService.UpdateProseCohesionAsync(linkedProseInStorage);
                     //await QueueStyleValidatorBackgroundQuery(backgroundQueryDbModel.ChatId);
                 } else
                 {

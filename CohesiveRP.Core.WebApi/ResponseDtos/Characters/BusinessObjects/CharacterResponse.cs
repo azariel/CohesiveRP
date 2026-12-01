@@ -32,6 +32,12 @@ namespace CohesiveRP.Core.WebApi.ResponseDtos.Characters.BusinessObjects
         [JsonPropertyName("firstMessage")]
         public string FirstMessage { get; set; }
 
+        [JsonPropertyName("personality")]
+        public string Personality { get; set; }
+
+        [JsonPropertyName("scenario")]
+        public string Scenario { get; set; }
+
         [JsonPropertyName("alternateGreetings")]
         public List<string> AlternateGreetings { get; set; }
 

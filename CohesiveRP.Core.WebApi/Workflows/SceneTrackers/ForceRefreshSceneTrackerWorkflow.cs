@@ -30,14 +30,15 @@ public class ForceRefreshSceneTrackerWorkflow : IForceRefreshSceneTrackerWorkflo
             };
         }
 
-        // TODO: Queue a new sceneTracker backgroundQuery
         var backgroundQueryModel = new CreateBackgroundQueryQueryModel
         {
             ChatId = chatId,
-            Priority = BackgroundQueryPriority.Highest,// User is waiting!
-            DependenciesTags = [BackgroundQuerySystemTags.sceneTracker.ToString()],// Can't run as long as another one with one of these tag is running or pending
-            Tags = [BackgroundQuerySystemTags.main.ToString()],// This is a message from the player and thus is tagged as 'main'
+            Priority = BackgroundQueryPriority.Highest,
+            DependenciesTags = [],
+            Tags = [BackgroundQuerySystemTags.sceneTracker.ToString()],
         };
+
+        // TODO: It kinda invalidate the AI message as well here... do we want to offer the ability for the user to choose wether to keep the old one or re-generating one on the fly?
 
         var backgroundQuery = await storageService.AddBackgroundQueryAsync(backgroundQueryModel);
 

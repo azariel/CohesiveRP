@@ -26,6 +26,9 @@ namespace CohesiveRP.Core.BackgroundServices.BackgroundQueries
             {
                 try
                 {
+                    if(stoppingToken.IsCancellationRequested)
+                        return;
+                        
                     // Check if there's any available background query to process
                     var allowedTags = await GetTagsFromIdleProvidersAsync();
                     var lockedQuery = await LockNextPendingQueryIfAnyAsync(allowedTags.ToArray());

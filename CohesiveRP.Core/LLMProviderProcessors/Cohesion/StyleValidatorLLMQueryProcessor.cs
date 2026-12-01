@@ -87,8 +87,10 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Cohesion
 
                 if (result.Recommendations.Length <= 0)
                 {
-                    // The validator didn't find any recommendations, the current Style is alright
-                    // We're done! the message from the AI is correct and final!
+                    // The validator didn't find any recommendations, the current style is alright.
+                    // Clear any stale recommendations from previous turns.
+                    linkedStyleInStorage.Content = new StyleCohesionElement();
+                    await storageService.UpdateStyleCohesionAsync(linkedStyleInStorage);
                 } else
                 {
                     // Start by updating the StyleCohesion to add the suggestions

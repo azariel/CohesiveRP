@@ -27,7 +27,6 @@
         reflection = 21,// AKA thinking
         relevantSummaries = 22,
         sceneTrackerValidator = 23,
-        charactersAdherenceEnforcement = 24,
         proseValidator = 25,
         proseEdition = 26,
         styleValidator = 27,
