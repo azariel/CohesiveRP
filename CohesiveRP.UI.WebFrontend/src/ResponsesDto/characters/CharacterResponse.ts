@@ -8,6 +8,8 @@ interface CharacterResponse {
     creatorNotes: string,
     description: string,
     conciseDescription: string,
+    scenario: string,
+    personality: string,
     includeDescriptionInPrompt: boolean,
     tags : string[],
     firstMessage : string,

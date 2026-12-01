@@ -41,5 +41,6 @@
         LastAIMessageSentences = 36,
         ProseValidationEdition = 37,
         StyleValidationEdition = 38,
+        CharacterCardRefinementInput = 39,
     }
 }

@@ -317,6 +317,8 @@
 
 .characterDescription,
 .characterConciseDescription,
+.characterPersonality,
+.characterScenario,
 .characterTags,
 .characterFirstMessage,
 .characterCreator,
@@ -340,6 +342,8 @@
 
 .characterDescription:focus,
 .characterConciseDescription:focus,
+.characterPersonality:focus,
+.characterScenario:focus,
 .characterTags:focus,
 .characterFirstMessage:focus,
 .characterCreator:focus,
@@ -349,9 +353,14 @@
   box-shadow: 0 0 0 3px rgba(246, 145, 29, 0.07);
 }
 
+/* Field being rewritten by a background refinement */
+.refiningField { opacity: 0.55; cursor: progress; }
+
 /* Specific sizes */
 .characterDescription  { min-height: 10em; max-height: 100em; height: 20em; resize: vertical; }
 .characterConciseDescription  { min-height: 5em; max-height: 10em; height: 5em; resize: vertical; }
+.characterPersonality  { min-height: 5em; max-height: 20em; height: 8em; resize: vertical; }
+.characterScenario     { min-height: 5em; max-height: 50em; height: 10em; resize: vertical; }
 .characterTags         { min-height: 2rem; max-height: 30em; resize: vertical; }
 .characterFirstMessage { min-height: 10em; max-height: 50em; height: 20em; resize: vertical; }
 .characterCreator      { height: 3em; resize: none; }
@@ -362,6 +371,8 @@
 
 .characterDescriptionContainer,
 .characterConciseDescriptionContainer,
+.characterPersonalityContainer,
+.characterScenarioContainer,
 .characterTagsContainer,
 .characterFirstMessageContainer,
 .characterCreatorContainer,
@@ -425,6 +436,8 @@
 /* ── Kept for backwards compat with label overrides ── */
 .characterDescriptionLabel,
 .characterConciseDescriptionLabel,
+.characterPersonalityLabel,
+.characterScenarioLabel,
 .characterTagsLabel,
 .characterFirstMessageLabel,
 .characterCreatorLabel {

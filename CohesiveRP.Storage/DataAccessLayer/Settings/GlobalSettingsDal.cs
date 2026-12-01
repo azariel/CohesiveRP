@@ -67,6 +67,11 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
         //    ChatCompletionPresetType.NarrativeArchitecture,// POST+ (secretPlot)
         //    ChatCompletionPresetType.Summarize,// POST++
         //    ChatCompletionPresetType.SummariesMerge,// POST++
+            //ChatCompletionPresetType.CharacterCardScenarioRefinement,
+            //ChatCompletionPresetType.CharacterCardDescriptionRefinement,
+            //ChatCompletionPresetType.CharacterCardPersonalityRefinement,
+            //ChatCompletionPresetType.CharacterCardConciseDescriptionRefinement,
+            //ChatCompletionPresetType.CharacterCardGreetingRefinement,
         //];
         //private readonly List<ChatCompletionPresetType> GLMthinkCompletionPresets = [];
         //private readonly List<ChatCompletionPresetType> DSthinkCompletionPresets = [];
@@ -120,6 +125,12 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             ChatCompletionPresetType.SummariesMerge,// POST++
             
             ChatCompletionPresetType.IllustrationPromptInjectionForCharacterAvatar,
+
+            ChatCompletionPresetType.CharacterCardScenarioRefinement,
+            ChatCompletionPresetType.CharacterCardDescriptionRefinement,
+            ChatCompletionPresetType.CharacterCardPersonalityRefinement,
+            ChatCompletionPresetType.CharacterCardConciseDescriptionRefinement,
+            ChatCompletionPresetType.CharacterCardGreetingRefinement,
         ];
 
         private readonly List<ChatCompletionPresetType> GLMthinkCompletionPresets = [];
@@ -154,8 +165,8 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                     FeaturesSettings = new()
                     {
                         EnableRelevantSummariesFeature = true,
-                        EnableComfyUI = true,
                         EnableCharacterCardRefinements = true,
+                        EnableComfyUI = true,
                     },
                     // TODO: replace this dev option
                     LLMProviders = new List<LLMProviderConfig>()
@@ -622,6 +633,36 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             {
                                 Type = ChatCompletionPresetType.SceneTrackerRefiner,
                                 ChatCompletionPresetId = StorageConstants.DEFAULT_SCENE_TRACKER_REFINER_COMPLETION_PRESET,
+                                IsDefault = true,
+                            },
+                            new ChatCompletionPresetsMapElement
+                            {
+                                Type = ChatCompletionPresetType.CharacterCardScenarioRefinement,
+                                ChatCompletionPresetId = StorageConstants.DEFAULT_CHARACTER_CARD_SCENARIO_REFINEMENT_COMPLETION_PRESET,
+                                IsDefault = true,
+                            },
+                            new ChatCompletionPresetsMapElement
+                            {
+                                Type = ChatCompletionPresetType.CharacterCardDescriptionRefinement,
+                                ChatCompletionPresetId = StorageConstants.DEFAULT_CHARACTER_CARD_DESCRIPTION_REFINEMENT_COMPLETION_PRESET,
+                                IsDefault = true,
+                            },
+                            new ChatCompletionPresetsMapElement
+                            {
+                                Type = ChatCompletionPresetType.CharacterCardPersonalityRefinement,
+                                ChatCompletionPresetId = StorageConstants.DEFAULT_CHARACTER_CARD_PERSONALITY_REFINEMENT_COMPLETION_PRESET,
+                                IsDefault = true,
+                            },
+                            new ChatCompletionPresetsMapElement
+                            {
+                                Type = ChatCompletionPresetType.CharacterCardConciseDescriptionRefinement,
+                                ChatCompletionPresetId = StorageConstants.DEFAULT_CHARACTER_CARD_CONCISE_DESCRIPTION_REFINEMENT_COMPLETION_PRESET,
+                                IsDefault = true,
+                            },
+                            new ChatCompletionPresetsMapElement
+                            {
+                                Type = ChatCompletionPresetType.CharacterCardGreetingRefinement,
+                                ChatCompletionPresetId = StorageConstants.DEFAULT_CHARACTER_CARD_GREETING_REFINEMENT_COMPLETION_PRESET,
                                 IsDefault = true,
                             },
                         }

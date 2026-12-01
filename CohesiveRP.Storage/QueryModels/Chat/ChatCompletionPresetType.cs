@@ -29,5 +29,10 @@
         StyleEdition = 23,
         StyleValidator = 24,
         SceneTrackerRefiner = 25,
+        CharacterCardScenarioRefinement = 26,
+        CharacterCardDescriptionRefinement = 27,
+        CharacterCardPersonalityRefinement = 28,
+        CharacterCardConciseDescriptionRefinement = 29,
+        CharacterCardGreetingRefinement = 30,// first message and alternate greetings
     }
 }

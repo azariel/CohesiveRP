@@ -1,4 +1,5 @@
 using CohesiveRP.Common.Diagnostics;
+using CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement;
 using CohesiveRP.Core.Services;
 using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements;
 using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements.BusinessObjects;
@@ -11,12 +12,15 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
         const int ERROR_DELAY_MS = 30000;
         const int STANDARD_DELAY_MS = 10000;
         private IStorageService storageService;
+        private ICharacterCardRefinementLLMQueryProcessor refinementProcessor;
 
         public CharacterCardsQueriesWorker(
-            IStorageService storageService
+            IStorageService storageService,
+            ICharacterCardRefinementLLMQueryProcessor refinementProcessor
         )
         {
             this.storageService = storageService;
+            this.refinementProcessor = refinementProcessor;
         }
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -34,7 +38,7 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
                         return;
 
                     // Check if there's any available query to process
-                    var (lockedQuery, originalStatus) = await LockNextPendingQueryIfAnyAsync();
+                    var lockedQuery = await LockNextPendingQueryIfAnyAsync();
 
                     if (lockedQuery == null)
                     {
@@ -42,7 +46,7 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
                         continue;
                     }
 
-                    await ProcessBackgroundQueryAsync(lockedQuery, originalStatus);
+                    await ProcessBackgroundQueryAsync(lockedQuery);
 
                 } catch (Exception e)
                 {
@@ -52,95 +56,86 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
             }
         }
 
-        private async Task ProcessBackgroundQueryAsync(CharacterCardRefinementDbModel selectedQuery, CharacterCardRefinementStatus originalStatus)
+        private async Task ProcessBackgroundQueryAsync(CharacterCardRefinementDbModel selectedQuery)
         {
             if (selectedQuery == null)
             {
                 return;
             }
 
-            bool result = await RunQueryAgainstLLMAsync(selectedQuery, originalStatus);
-            if (!result)
+            var result = await RunQueryAgainstLLMAsync(selectedQuery);
+            selectedQuery.Status = result switch
             {
-                selectedQuery.Status = CharacterCardRefinementStatus.Error;
-                if (!await storageService.UpdateCharacterCardRefinementQueryAsync(selectedQuery))
-                {
-                    LoggingManager.LogToFile("279cb780-a03c-481c-bce3-00f31335935f", $"Failed to update background status of CharacterCardRefinement query [{selectedQuery.CharacterCardRefinementQueryId}] to [{CharacterCardRefinementStatus.Error}].");
-                    return;
-                }
+                CharacterCardRefinementResult.Completed => CharacterCardRefinementStatus.Completed,
+                CharacterCardRefinementResult.Retry => CharacterCardRefinementStatus.Pending,
+                _ => CharacterCardRefinementStatus.Error,
+            };
 
-                return;
-            }
-
-            selectedQuery.Status = CharacterCardRefinementStatus.Completed;
             if (!await storageService.UpdateCharacterCardRefinementQueryAsync(selectedQuery))
             {
-                LoggingManager.LogToFile("10bc8494-6ee7-49ea-9daa-2a22ba0d1f95", $"Failed to update background status of CharacterCardRefinement query [{selectedQuery.CharacterCardRefinementQueryId}] to [{CharacterCardRefinementStatus.Completed}].");
-                return;
+                LoggingManager.LogToFile("279cb780-a03c-481c-bce3-00f31335935f", $"Failed to update background status of CharacterCardRefinement query [{selectedQuery.CharacterCardRefinementQueryId}] to [{selectedQuery.Status}].");
             }
 
-            return;
+            if (result == CharacterCardRefinementResult.Retry)
+            {
+                // The LLM provider is busy or down: wait before picking that query again
+                await Task.Delay(STANDARD_DELAY_MS);
+            }
         }
 
-        private async Task<bool> RunQueryAgainstLLMAsync(CharacterCardRefinementDbModel selectedQuery, CharacterCardRefinementStatus originalStatus)
+        private async Task<CharacterCardRefinementResult> RunQueryAgainstLLMAsync(CharacterCardRefinementDbModel selectedQuery)
         {
-            // TODO
-            return false;
+            try
+            {
+                return await refinementProcessor.ProcessAsync(selectedQuery);
+            } catch (Exception e)
+            {
+                LoggingManager.LogToFile("3c8e5a71-9d42-4b06-a1f3-72e0b6d94c58", $"Unhandled error whilst refining the character card with query [{selectedQuery.CharacterCardRefinementQueryId}].", e);
+                return CharacterCardRefinementResult.Failed;
+            }
         }
 
         /// <summary>
         /// Not really locking the row in storage, but 'reserving it'
         /// </summary>
-        private async Task<(CharacterCardRefinementDbModel, CharacterCardRefinementStatus)> LockNextPendingQueryIfAnyAsync()
+        private async Task<CharacterCardRefinementDbModel> LockNextPendingQueryIfAnyAsync()
         {
             var allProcessingQueries = await storageService.GetCharacterCardRefinementQueriesAsync(g => g.Status == CharacterCardRefinementStatus.Processing);
-            if(allProcessingQueries.Length > 0)
+            if (allProcessingQueries == null || allProcessingQueries.Length > 0)
             {
                 // Limit the amount of queries running in parallel to a single one
                 // TODO: this should instead check the available LLM providers to see if there's an idled one
-                return (null, default);
+                return null;
             }
 
-            var allPendingQueries = await storageService.GetCharacterCardRefinementQueriesAsync(g => g.Status == CharacterCardRefinementStatus.Pending || g.Status == CharacterCardRefinementStatus.Error);
+            // Queries in Error are final: they neither retry nor block the queries that depend on them
+            var allPendingQueries = await storageService.GetCharacterCardRefinementQueriesAsync(g => g.Status == CharacterCardRefinementStatus.Pending);
             if (allPendingQueries == null || allPendingQueries.Length <= 0)
             {
-                return (null, default);
+                return null;
             }
 
-            allPendingQueries = allPendingQueries.OrderBy(o => o.Status).ThenBy(t => t.CreatedAtUtc).ToArray();
+            // Oldest first, skipping the queries that wait on a pending query of the same character
+            var selectedQuery = allPendingQueries.OrderBy(o => o.CreatedAtUtc).FirstOrDefault(query =>
+                query.DependenciesTags == null || !allPendingQueries.Any(a =>
+                    a.CharacterCardRefinementQueryId != query.CharacterCardRefinementQueryId && // Not the same query
+                    a.CharacterId == query.CharacterId && // Same character
+                    a.Tags != null && query.DependenciesTags.Any(an => a.Tags.Contains(an))));// The other query carries one of our dependency tags
 
-            List<CharacterCardRefinementDbModel> validQueries = new();
-            foreach (var query in allPendingQueries)
+            if (selectedQuery == null)
             {
-                if (query.DependenciesTags != null)
-                {
-                    if (allPendingQueries.Any(a =>
-                        a.CharacterCardRefinementQueryId != query.CharacterCardRefinementQueryId && // Not the same query
-                        query.DependenciesTags.Any(an => a.Tags.Contains(an) && // The dependency tag is present in the other query dependant tags
-                        a.CharacterId == query.CharacterId)))// Same character, same dependency tag, different query
-                    {
-                        continue;// Skip this query, it has dependencies that are still in progress or pending
-                    }
-                }
-
-                // Query is queuable
-                if (query.Status == CharacterCardRefinementStatus.Pending)
-                    validQueries.Add(query);
+                return null;
             }
 
-            var selectedQuery = validQueries.First();
-            var originalStatus = selectedQuery.Status;
-
-            // change status
             selectedQuery.Status = CharacterCardRefinementStatus.Processing;
 
             if (!await storageService.UpdateCharacterCardRefinementQueryAsync(selectedQuery))
             {
                 LoggingManager.LogToFile("6e6732c2-f98a-47cb-a335-715bc709e2e2", $"Failed to update background status of CharacterCardRefinement query [{selectedQuery.CharacterCardRefinementQueryId}] to [{CharacterCardRefinementStatus.Processing}]. Ignoring this query.");
-                return (null, default);
+                return null;
             }
 
-            return (selectedQuery, originalStatus);
+            return selectedQuery;
         }
     }
 }

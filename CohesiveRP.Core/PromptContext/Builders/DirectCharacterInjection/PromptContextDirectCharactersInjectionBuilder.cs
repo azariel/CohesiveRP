@@ -43,6 +43,8 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
                     str += promptContextFormatElement?.Options?.Format?
                         .Replace("{{character_name}}", character.Name)
                         .Replace("{{character_description}}", character.Description)
+                        .Replace("{{character_personality}}", WrapIfAny("personality", character.Personality))
+                        .Replace("{{character_scenario}}", WrapIfAny("scenario", character.Scenario))
                         .InjectMacros(characterName: character.Name)
                         .Trim()
                         .TrimEnd(Environment.NewLine.ToCharArray());
@@ -50,6 +52,19 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
             }
 
             return ($"{str.ToString().InjectMacros(personaLinkedToChat?.Name)}", new ShareableContextLink { LinkedBuilder = this });
+        }
+
+        /// <summary>
+        /// Wraps the text in an xml tag, or returns an empty string when the text is blank so no empty tag reaches the prompt.
+        /// </summary>
+        private static string WrapIfAny(string tag, string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return "";
+            }
+
+            return $"<{tag}>{Environment.NewLine}{text.Trim()}{Environment.NewLine}</{tag}>{Environment.NewLine}";
         }
     }
 }

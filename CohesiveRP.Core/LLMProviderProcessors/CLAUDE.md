@@ -98,7 +98,7 @@ Pipeline intent: validate the last AI message and apply only *safe*, surgical ed
 - `ProseEdition` / `StyleEdition` apply a `FindReplaceResultDto` with the same kind of guards (duplicated logic; if you change one, change the others and `ProseMutationApplier`).
 - `StyleValidator` stores style recommendations and queues `StyleEdition`.
 - Current wiring: `QueueProcessorsOnAfterMainGeneration` only queues `proseValidator` and `proseGuardian`. The editor/style-validator/style-editor/adherence queue methods exist but are unused, and `proseValidator` does not chain to them. The dependency lists are already prepared for re-enabling them.
-- `CharactersCohesionEnforcement`: stores a JSON report (`CharactersCohesionEnforcement` row per chat) that `PromptContext/.../CharactersCohesionEnforcerBuilder` injects into the next main prompt so characters keep acting in character.
+- `CharactersCohesionEnforcement stores a JSON report (`CharactersCohesionEnforcement` row per chat) that `PromptContext/.../CharactersCohesionEnforcerBuilder` injects into the next main prompt so characters keep acting in character.
 
 ### `ChatAdditions/` - steering the *next* reply
 (Detailed rules: `ChatAdditions/CLAUDE.md`.)
@@ -123,6 +123,9 @@ Chain, each step queued by the previous one (always Lowest priority, blocked by 
 4. `DynamicCharacterSheetCreatorLLMQueryProcessor`: stores the blueprint `CharacterSheet`, creates/repairs the chat's `CharacterSheetInstance`, queues `illustrationPromptInjectionForCharacterAvatar`.
 5. `IllustrationPromptInjectionForCharacterAvatarLLMQueryProcessor`: saves per-outfit `IllustratorPromptInjection` on the character (`IllustrationMapOutfits`), adds an `IllustrationQuery(CharacterMainAvatarGeneration)` and marks the original interactive input `Completed`. From there `IllustratorMainAvatarsQueriesWorker` (see `../BackgroundServices/CLAUDE.md`) renders images through ComfyUI.
 The `LinkedId` of these queries carries JSON (`ShareableNewCharacterLinks`) to keep the chain tied to the original interactive input.
+
+### `CharacterRefinement/` - refining an imported character card
+Outside the BackgroundQueries pipeline: `CharacterCardsQueriesWorker` runs one `CharacterCardRefinementDbModel` at a time (tags, `DependenciesTags` per character, `Metadata` = alternate greeting index). `CharacterCardRefinementLLMQueryProcessor` serves every `CharacterCardRefinementTaskTag`: `CharacterCardRefinementFields` maps the tag to the character field and to its `ChatCompletionPresetType`, `PromptContextCharacterCardRefinementBuilder` builds the prompt from the default preset of that type (no chat), and the result is validated before it replaces the field. Greetings may only change their markup; the personality and concise description have length caps. Provider unavailable = `Retry` (task goes back to Pending); three rejected outputs or a missing preset/provider = `Failed` (task goes to Error, original text kept). A result is dropped if the user edited the field meanwhile.
 
 ## Editing guide
 - New processor: add tag + preset type, builder case, factory case, processor class deriving `LLMQueryProcessor`, queue it from a queuer or from another processor, decide its `DependenciesTags` carefully (an over-broad dependency list starves the query; an empty one lets it run concurrently with a main generation), and add a default preset in Storage (`StorageConstants.DEFAULT_*`) plus the UI preset editor entry.

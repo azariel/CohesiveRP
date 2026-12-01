@@ -20,8 +20,12 @@ import type { SharedContextType } from "../../../../../store/SharedContextType";
 import CharacterSheetComponent from "../characterSheets/CharacterSheetComponent";
 import IllustrationComponent from "./illustration/IllustrationComponent";
 import type { IllustrationOutfitEntry } from "./illustration/IllustrationComponent";
+import type { CharacterCardRefinementResponse } from "../../../../../ResponsesDto/characterCardRefinements/CharacterCardRefinementResponse";
+import type { CharacterCardRefinementsResponseDto } from "../../../../../ResponsesDto/characterCardRefinements/CharacterCardRefinementsResponseDto";
 
 type DetailsTab = "info" | "sheet" | "illustration";
+
+const REFINEMENTS_POLL_INTERVAL_MS = 10000;
 
 export default function CharacterDetailsComponent() {
   const { activeModule } = sharedContext<SharedContextCharacterType>();
@@ -46,6 +50,9 @@ export default function CharacterDetailsComponent() {
   const [alternateGreetings, setAlternateGreetings] = useState<string[]>([]);
   const [characterDescription, setCharacterDescription] = useState("");
   const [conciseDescription, setConciseDescription] = useState("");
+  const [scenario, setScenario] = useState("");
+  const [personality, setPersonality] = useState("");
+  const [refinements, setRefinements] = useState<CharacterCardRefinementResponse[]>([]);
   const [sheetKey, setSheetKey] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [operationError, setOperationError] = useState(false);
@@ -54,6 +61,59 @@ export default function CharacterDetailsComponent() {
   // illustration state — kept here so handleSave can include them in the PUT payload
   const [illustratorTag, setIllustratorTag] = useState("");
   const [illustrationMapOutfits, setIllustrationMapOutfits] = useState<IllustrationOutfitEntry[]>([]);
+
+  // Refinement tasks of this character. A field is locked while its task (CharacterCardRefinementTaskTag name) is Processing.
+  const activeRefinementIdsRef = useRef<string[]>([]);
+  const pollRefinementsRef = useRef<() => Promise<void>>(async () => {});
+  const isRefining = (tag: string): boolean => {
+    return refinements.some((r) => r.status === "Processing" || r.status === "Pending" && (r.tags != null && r.tags[0] === tag));
+  };
+
+  // Loads the refined fields of the tasks that just completed from the server.
+  const refreshRefinedFields = async (tags: string[]) => {
+    const response = await getFromServerApiAsync<CharacterResponseDto>(`api/characters/${activeModule.selectedCharacterId}`);
+    const c = response?.character;
+    if (!c || response?.code !== 200) return;
+    tags.forEach((tag) => {
+      switch (tag) {
+        case "Scenario": setScenario(c.scenario ?? ""); break;
+        case "Description": setCharacterDescription(c.description ?? ""); break;
+        case "Personality": setPersonality(c.personality ?? ""); break;
+        case "ConciseDescription": setConciseDescription(c.conciseDescription ?? ""); break;
+        case "FirstMessage": setFirstMessage(c.firstMessage ?? ""); break;
+        case "Greeting": setAlternateGreetings(c.alternateGreetings ?? []); break;
+      }
+    });
+  };
+
+  const pollRefinements = async () => {
+    if (!activeModule?.selectedCharacterId) return;
+    const response = await getFromServerApiAsync<CharacterCardRefinementsResponseDto>(`api/characterCardRefinements?characterId=${activeModule.selectedCharacterId}`);
+    if (!response || response.code !== 200 || !response.refinements) return;
+
+    const completedTags = response.refinements
+      .filter((r) => r.status === "Completed" && (r.tags != null && !!r.tags[0]) && activeRefinementIdsRef.current.includes(r.characterCardRefinementQueryId))
+      .map((r) => r.tags !== null ? r.tags[0] : "" as string);
+    activeRefinementIdsRef.current = response.refinements
+      .filter((r) => r.status === "Pending" || r.status === "Processing")
+      .map((r) => r.characterCardRefinementQueryId);
+    setRefinements(response.refinements);
+    if (completedTags.length > 0) {
+      await refreshRefinedFields(completedTags);
+    }
+  };
+  pollRefinementsRef.current = pollRefinements;
+
+  // One poll when the view opens, then every few seconds for as long as a task is Pending or Processing.
+  const hasActiveRefinements = refinements.some((r) => r.status === "Pending" || r.status === "Processing");
+  useEffect(() => {
+    void pollRefinementsRef.current();
+  }, []);
+  useEffect(() => {
+    if (!hasActiveRefinements) return;
+    const intervalId = setInterval(() => { void pollRefinementsRef.current(); }, REFINEMENTS_POLL_INTERVAL_MS);
+    return () => clearInterval(intervalId);
+  }, [hasActiveRefinements]);
 
   // tab state
   const [activeTab, setActiveTab] = useState<DetailsTab>("info");
@@ -103,6 +163,8 @@ export default function CharacterDetailsComponent() {
         setAlternateGreetings(response?.character?.alternateGreetings ?? []);
         setCharacterDescription(response?.character?.description ?? "");
         setConciseDescription(response?.character?.conciseDescription ?? "");
+        setScenario(response?.character?.scenario ?? "");
+        setPersonality(response?.character?.personality ?? "");
         setIncludeDescriptionInPrompt(response?.character?.includeDescriptionInPrompt ?? true);
         setIllustratorTag(response?.character?.imageGenerationConfiguration?.illustratorTag ?? "");
         setIllustrationMapOutfits(
@@ -193,6 +255,8 @@ export default function CharacterDetailsComponent() {
         characterId: activeModule.selectedCharacterId,
         characterDescription,
         conciseDescription,
+        scenario,
+        personality,
         includeDescriptionInPrompt,
         characterName,
         creator,
@@ -266,6 +330,8 @@ export default function CharacterDetailsComponent() {
       setAlternateGreetings(c?.alternateGreetings ?? []);
       setCharacterDescription(c?.description ?? "");
       setConciseDescription(c?.conciseDescription ?? "");
+      setScenario(c?.scenario ?? "");
+      setPersonality(c?.personality ?? "");
       setIllustratorTag(c?.imageGenerationConfiguration?.illustratorTag ?? "");
       setIllustrationMapOutfits(
         (c?.imageGenerationConfiguration?.illustrationMapOutfits ?? []).map((e) => ({
@@ -409,20 +475,42 @@ export default function CharacterDetailsComponent() {
                             onChange={(e) => setIncludeDescriptionInPrompt(e.target.checked)}
                           />
                           <span className={styles.checkboxCustom} />
-                          <span className={styles.checkboxText}>Include in prompt</span>
+                          <span className={styles.checkboxText}>Include in prompt (description, personality, scenario)</span>
                         </label>
                       </div>
                       <textarea
-                        className={styles.characterDescription}
+                        className={`${styles.characterDescription} ${isRefining("Description") ? styles.refiningField : ""}`}
+                        disabled={isRefining("Description")}
                         value={characterDescription}
                         onChange={(e) => setCharacterDescription(e.target.value)}
+                      />
+                    </div>
+
+                    <div className={styles.characterPersonalityContainer}>
+                      <label className={styles.characterPersonalityLabel}>Personality (injected in main prompt with the description)</label>
+                      <textarea
+                        className={`${styles.characterPersonality} ${isRefining("Personality") ? styles.refiningField : ""}`}
+                        disabled={isRefining("Personality")}
+                        value={personality}
+                        onChange={(e) => setPersonality(e.target.value)}
+                      />
+                    </div>
+
+                    <div className={styles.characterScenarioContainer}>
+                      <label className={styles.characterScenarioLabel}>Scenario (injected in main prompt with the description)</label>
+                      <textarea
+                        className={`${styles.characterScenario} ${isRefining("Scenario") ? styles.refiningField : ""}`}
+                        disabled={isRefining("Scenario")}
+                        value={scenario}
+                        onChange={(e) => setScenario(e.target.value)}
                       />
                     </div>
 
                     <div className={styles.characterConciseDescriptionContainer}>
                       <label className={styles.characterConciseDescriptionLabel}>Concise Description (always injected in main prompt as this character's description)</label>
                       <textarea
-                        className={styles.characterConciseDescription}
+                        className={`${styles.characterConciseDescription} ${isRefining("ConciseDescription") ? styles.refiningField : ""}`}
+                        disabled={isRefining("ConciseDescription")}
                         value={conciseDescription}
                         onChange={(e) => setConciseDescription(e.target.value)}
                       />
@@ -435,7 +523,7 @@ export default function CharacterDetailsComponent() {
 
                     <div className={styles.characterFirstMessageContainer}>
                       <label className={styles.characterFirstMessageLabel}>First Message</label>
-                      <textarea className={styles.characterFirstMessage} value={firstMessage} onChange={(e) => setFirstMessage(e.target.value)} />
+                      <textarea className={`${styles.characterFirstMessage} ${isRefining("FirstMessage") ? styles.refiningField : ""}`} disabled={isRefining("FirstMessage")} value={firstMessage} onChange={(e) => setFirstMessage(e.target.value)} />
                     </div>
 
                     <div className={styles.characterCreatorContainer}>

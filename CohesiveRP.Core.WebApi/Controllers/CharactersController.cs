@@ -23,7 +23,6 @@ namespace CohesiveRP.Storage.WebApi.Controllers
         private IUpdateCharacterSheetWorkflow updateCharacterSheetWorkflow;
         private IRegenerateCharacterSheetWorkflow regenerateCharacterSheetWorkflow;
         private IExportCharacterCardWorkflow exportCharacterCardWorkflow;
-        private IImportCharacterCardWorkflow importCharacterCardWorkflow;
         private IDeleteCharacterAvatarWorkflow deleteCharacterAvatarWorkflow;
         
         private IGetCharacterSheetInstanceWorkflow getCharacterSheetInstanceWorkflow;
@@ -40,7 +39,6 @@ namespace CohesiveRP.Storage.WebApi.Controllers
             IUpdateCharacterSheetWorkflow updateCharacterSheetWorkflow,
             IRegenerateCharacterSheetWorkflow regenerateCharacterSheetWorkflow,
             IExportCharacterCardWorkflow exportCharacterCardWorkflow,
-            IImportCharacterCardWorkflow importCharacterCardWorkflow,
             IDeleteCharacterAvatarWorkflow deleteCharacterAvatarWorkflow,
             IGetCharacterSheetInstanceWorkflow getCharacterSheetInstanceWorkflow,
             IUpdateCharacterSheetInstanceWorkflow updateCharacterSheetInstanceWorkflow)
@@ -55,7 +53,6 @@ namespace CohesiveRP.Storage.WebApi.Controllers
             this.updateCharacterSheetWorkflow = updateCharacterSheetWorkflow;
             this.regenerateCharacterSheetWorkflow = regenerateCharacterSheetWorkflow;
             this.exportCharacterCardWorkflow = exportCharacterCardWorkflow;
-            this.importCharacterCardWorkflow = importCharacterCardWorkflow;
             this.deleteCharacterAvatarWorkflow = deleteCharacterAvatarWorkflow;
             this.getCharacterSheetInstanceWorkflow = getCharacterSheetInstanceWorkflow;
             this.updateCharacterSheetInstanceWorkflow = updateCharacterSheetInstanceWorkflow;
@@ -177,12 +174,12 @@ namespace CohesiveRP.Storage.WebApi.Controllers
             return StatusCode(500, "Unexpected error during export.");
         }
 
-        [HttpPost]
-        [Route("{characterId}/importCharacterCard")]
-        public async Task<IActionResult> ImportCharacterCard([FromRoute] string characterId, [FromForm] ImportNewCharacterRequestDto requestDto)
-        {
-            return new JsonResult(await importCharacterCardWorkflow.ImportCharacterAsync(characterId, requestDto));
-        }
+        //[HttpPost]
+        //[Route("{characterId}/importCharacterCard")]
+        //public async Task<IActionResult> ImportCharacterCard([FromRoute] string characterId, [FromForm] ImportNewCharacterRequestDto requestDto)
+        //{
+        //    return new JsonResult(await importCharacterCardWorkflow.ImportCharacterAsync(characterId, requestDto));
+        //}
 
         // Avatars
         [HttpDelete]

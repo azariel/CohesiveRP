@@ -82,6 +82,9 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                 // Give a description in the chat about how the player reacts to the other characters rolls
                 dbContext.ChatCompletionPresets.Add(SkillChecksDescriptorCompletionPresetInjector.InjectPreset());
 
+                // Character card refinements (one preset per refined field)
+                dbContext.ChatCompletionPresets.AddRange(CharacterCardRefinementCompletionPresetInjector.InjectPresets());
+
                 dbContext.SaveChanges();
                 return;
             }

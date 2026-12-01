@@ -1,4 +1,5 @@
-﻿using CohesiveRP.Core.PromptContext.Builders.Cohesion;
+﻿using CohesiveRP.Core.PromptContext.Builders.CharacterRefinement;
+using CohesiveRP.Core.PromptContext.Builders.Cohesion;
 using CohesiveRP.Core.PromptContext.Builders.Directive;
 using CohesiveRP.Core.PromptContext.Builders.Illustrator.MainCharacterAvatar;
 using CohesiveRP.Core.PromptContext.Builders.Pathfinder;
@@ -77,6 +78,8 @@ namespace CohesiveRP.Core.PromptContext.Builders
                     return new SkillChecksInitiatorBuilder(storageService, contextElement, chatDbModel, personaLinkedToChat, charactersLinkedToChat);
                 case PromptContextFormatTag.PathfinderSkillChecksResults:// Add the skillChecks result to the end prompt
                     return new SkillChecksResultsBuilder(storageService, contextElement, chatDbModel, personaLinkedToChat, charactersLinkedToChat);
+                case PromptContextFormatTag.CharacterCardRefinementInput:
+                    return new PromptContextCharacterCardRefinementInputBuilder(storageService, contextElement, backgroundQuery?.LinkedId);
                 case PromptContextFormatTag.CharacterCreation:
                     return new PromptContextCharacterCreationBuilder(storageService, contextElement, chatDbModel, backgroundQuery?.LinkedId, personaLinkedToChat, charactersLinkedToChat);
                 case PromptContextFormatTag.CharacterSheetCreation:

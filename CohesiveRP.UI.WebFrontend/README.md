@@ -7,91 +7,95 @@
 │   ├── main/
 │   │   ├── components/
 │   │   │   ├── header/
+│   │   │   │   ├── CLAUDE.md
 │   │   │   │   ├── MainHeaderComponent.module.css
 │   │   │   │   └── MainHeaderComponent.tsx
 │   │   │   ├── main/
+│   │   │   │   ├── CLAUDE.md
 │   │   │   │   ├── MainCenterComponent.module.css
 │   │   │   │   ├── MainCenterComponent.tsx
 │   │   │   │   ├── MainLeftComponent.module.css
 │   │   │   │   ├── MainLeftComponent.tsx
 │   │   │   │   ├── MainRightComponent.module.css
 │   │   │   │   └── MainRightComponent.tsx
-│   │   │   └── modules/
-│   │   │       ├── characters/
-│   │   │       │   ├── characterDetails/
-│   │   │       │   │   ├── illustration/
-│   │   │       │   │   │   ├── ExpressionAvatarsComponent.module.css
-│   │   │       │   │   │   ├── ExpressionAvatarsComponent.tsx
-│   │   │       │   │   │   ├── IllustrationComponent.module.css
-│   │   │       │   │   │   └── IllustrationComponent.tsx
-│   │   │       │   │   ├── CharacterDetailsComponent.module.css
-│   │   │       │   │   └── CharacterDetailsComponent.tsx
-│   │   │       │   └── characterSheets/
-│   │   │       │       ├── shared/
-│   │   │       │       │   ├── CharacterSheetForm.module.css
-│   │   │       │       │   ├── CharacterSheetFormBody.tsx
-│   │   │       │       │   ├── CharacterSheetFormPrimitives.tsx
-│   │   │       │       │   └── UseCharacterSheetFields.ts
-│   │   │       │       └── CharacterSheetComponent.tsx
-│   │   │       ├── charactersSelection/
-│   │   │       │   ├── CharactersSelectionComponent.module.css
-│   │   │       │   └── CharactersSelectionComponent.tsx
-│   │   │       ├── chat/
-│   │   │       │   ├── backgroundQueriesStatus/
-│   │   │       │   │   ├── BackgroundQueriesStatusComponent.module.css
-│   │   │       │   │   └── BackgroundQueriesStatusComponent.tsx
-│   │   │       │   ├── characterSheetInstances/
-│   │   │       │   │   └── CharacterSheetInstanceComponent.tsx
-│   │   │       │   ├── characterSheetInstancesSelection/
-│   │   │       │   │   ├── CharacterSheetInstancesSelectionComponent.module.css
-│   │   │       │   │   └── CharacterSheetInstancesSelectionComponent.tsx
-│   │   │       │   ├── chatDetails/
-│   │   │       │   │   ├── chatDetailsComponent.module.css
-│   │   │       │   │   └── chatDetailsComponent.tsx
-│   │   │       │   ├── chatRolls/
-│   │   │       │   │   ├── ChatRollsComponent.module.css
-│   │   │       │   │   └── ChatRollsComponent.tsx
-│   │   │       │   ├── interactiveUserInput/
-│   │   │       │   │   ├── InteractiveUserInputComponent.module.css
-│   │   │       │   │   └── InteractiveUserInputComponent.tsx
-│   │   │       │   ├── message/
-│   │   │       │   │   ├── ChatMessageComponent.module.css
-│   │   │       │   │   └── ChatMessageComponent.tsx
-│   │   │       │   ├── mobileAvatarBanner/
-│   │   │       │   │   ├── MobileAvatarBannerComponent.module.css
-│   │   │       │   │   └── MobileAvatarBannerComponent.tsx
-│   │   │       │   ├── sceneTracker/
-│   │   │       │   │   ├── SceneTrackerComponent.module.css
-│   │   │       │   │   └── SceneTrackerComponent.tsx
-│   │   │       │   ├── userInput/
-│   │   │       │   │   ├── UserInputComponent.module.css
-│   │   │       │   │   └── UserInputComponent.tsx
-│   │   │       │   ├── ChatComponent.module.css
-│   │   │       │   └── ChatComponent.tsx
-│   │   │       ├── chatCompletionPresets/
-│   │   │       │   ├── ChatCompletionPresetsComponent.module.css
-│   │   │       │   └── ChatCompletionPresetsComponent.tsx
-│   │   │       ├── chatsSelection/
-│   │   │       │   ├── ChatSelectionComponent.module.css
-│   │   │       │   └── ChatSelectionComponent.tsx
-│   │   │       ├── lorebookDetails/
-│   │   │       │   ├── lorebookEntry/
-│   │   │       │   │   ├── LorebookEntryComponent.module.css
-│   │   │       │   │   └── LorebookEntryComponent.tsx
-│   │   │       │   ├── LorebookDetailsComponent.module.css
-│   │   │       │   └── LorebookDetailsComponent.tsx
-│   │   │       ├── lorebooksSelection/
-│   │   │       │   ├── LorebookSelectionComponent.module.css
-│   │   │       │   └── LorebookSelectionComponent.tsx
-│   │   │       ├── personaDetails/
-│   │   │       │   ├── PersonaDetailsComponent.module.css
-│   │   │       │   └── PersonaDetailsComponent.tsx
-│   │   │       ├── personasSelection/
-│   │   │       │   ├── PersonasSelectionComponent.module.css
-│   │   │       │   └── PersonasSelectionComponent.tsx
-│   │   │       └── settings/
-│   │   │           ├── SettingsComponent.module.css
-│   │   │           └── SettingsComponent.tsx
+│   │   │   ├── modules/
+│   │   │   │   ├── characters/
+│   │   │   │   │   ├── characterDetails/
+│   │   │   │   │   │   ├── illustration/
+│   │   │   │   │   │   │   ├── ExpressionAvatarsComponent.module.css
+│   │   │   │   │   │   │   ├── ExpressionAvatarsComponent.tsx
+│   │   │   │   │   │   │   ├── IllustrationComponent.module.css
+│   │   │   │   │   │   │   └── IllustrationComponent.tsx
+│   │   │   │   │   │   ├── CharacterDetailsComponent.module.css
+│   │   │   │   │   │   └── CharacterDetailsComponent.tsx
+│   │   │   │   │   └── characterSheets/
+│   │   │   │   │       ├── shared/
+│   │   │   │   │       │   ├── CharacterSheetForm.module.css
+│   │   │   │   │       │   ├── CharacterSheetFormBody.tsx
+│   │   │   │   │       │   ├── CharacterSheetFormPrimitives.tsx
+│   │   │   │   │       │   └── UseCharacterSheetFields.ts
+│   │   │   │   │       └── CharacterSheetComponent.tsx
+│   │   │   │   ├── charactersSelection/
+│   │   │   │   │   ├── CharactersSelectionComponent.module.css
+│   │   │   │   │   └── CharactersSelectionComponent.tsx
+│   │   │   │   ├── chat/
+│   │   │   │   │   ├── backgroundQueriesStatus/
+│   │   │   │   │   │   ├── BackgroundQueriesStatusComponent.module.css
+│   │   │   │   │   │   └── BackgroundQueriesStatusComponent.tsx
+│   │   │   │   │   ├── characterSheetInstances/
+│   │   │   │   │   │   └── CharacterSheetInstanceComponent.tsx
+│   │   │   │   │   ├── characterSheetInstancesSelection/
+│   │   │   │   │   │   ├── CharacterSheetInstancesSelectionComponent.module.css
+│   │   │   │   │   │   └── CharacterSheetInstancesSelectionComponent.tsx
+│   │   │   │   │   ├── chatDetails/
+│   │   │   │   │   │   ├── chatDetailsComponent.module.css
+│   │   │   │   │   │   └── chatDetailsComponent.tsx
+│   │   │   │   │   ├── chatRolls/
+│   │   │   │   │   │   ├── ChatRollsComponent.module.css
+│   │   │   │   │   │   └── ChatRollsComponent.tsx
+│   │   │   │   │   ├── interactiveUserInput/
+│   │   │   │   │   │   ├── InteractiveUserInputComponent.module.css
+│   │   │   │   │   │   └── InteractiveUserInputComponent.tsx
+│   │   │   │   │   ├── message/
+│   │   │   │   │   │   ├── ChatMessageComponent.module.css
+│   │   │   │   │   │   └── ChatMessageComponent.tsx
+│   │   │   │   │   ├── mobileAvatarBanner/
+│   │   │   │   │   │   ├── MobileAvatarBannerComponent.module.css
+│   │   │   │   │   │   └── MobileAvatarBannerComponent.tsx
+│   │   │   │   │   ├── sceneTracker/
+│   │   │   │   │   │   ├── SceneTrackerComponent.module.css
+│   │   │   │   │   │   └── SceneTrackerComponent.tsx
+│   │   │   │   │   ├── userInput/
+│   │   │   │   │   │   ├── UserInputComponent.module.css
+│   │   │   │   │   │   └── UserInputComponent.tsx
+│   │   │   │   │   ├── ChatComponent.module.css
+│   │   │   │   │   └── ChatComponent.tsx
+│   │   │   │   ├── chatCompletionPresets/
+│   │   │   │   │   ├── ChatCompletionPresetsComponent.module.css
+│   │   │   │   │   └── ChatCompletionPresetsComponent.tsx
+│   │   │   │   ├── chatsSelection/
+│   │   │   │   │   ├── ChatSelectionComponent.module.css
+│   │   │   │   │   └── ChatSelectionComponent.tsx
+│   │   │   │   ├── lorebookDetails/
+│   │   │   │   │   ├── lorebookEntry/
+│   │   │   │   │   │   ├── LorebookEntryComponent.module.css
+│   │   │   │   │   │   └── LorebookEntryComponent.tsx
+│   │   │   │   │   ├── LorebookDetailsComponent.module.css
+│   │   │   │   │   └── LorebookDetailsComponent.tsx
+│   │   │   │   ├── lorebooksSelection/
+│   │   │   │   │   ├── LorebookSelectionComponent.module.css
+│   │   │   │   │   └── LorebookSelectionComponent.tsx
+│   │   │   │   ├── personaDetails/
+│   │   │   │   │   ├── PersonaDetailsComponent.module.css
+│   │   │   │   │   └── PersonaDetailsComponent.tsx
+│   │   │   │   ├── personasSelection/
+│   │   │   │   │   ├── PersonasSelectionComponent.module.css
+│   │   │   │   │   └── PersonasSelectionComponent.tsx
+│   │   │   │   ├── settings/
+│   │   │   │   │   ├── SettingsComponent.module.css
+│   │   │   │   │   └── SettingsComponent.tsx
+│   │   │   │   └── CLAUDE.md
+│   │   │   └── CLAUDE.md
 │   │   ├── hooks/
 │   │   │   └── useBackgroundQueriesPoller.ts
 │   │   └── Constants.ts
@@ -107,6 +111,9 @@
 │   │   └── lorebooks/
 │   │       └── LorebookUpdateRequestDto.ts
 │   ├── ResponsesDto/
+│   │   ├── characterCardRefinements/
+│   │   │   ├── CharacterCardRefinementResponse.ts
+│   │   │   └── CharacterCardRefinementsResponseDto.ts
 │   │   ├── characters/
 │   │   │   ├── characterSheetInstances/
 │   │   │   │   └── CharacterSheetInstanceResponseDto.ts
@@ -170,6 +177,7 @@
 │   │   └── ServerApiResponseDto.ts
 │   ├── store/
 │   │   ├── AppSharedStoreContext.tsx
+│   │   ├── CLAUDE.md
 │   │   ├── MessagesStoreContext.tsx
 │   │   ├── SharedContextCharacterType.ts
 │   │   ├── SharedContextChatType.ts
@@ -183,6 +191,7 @@
 │   │   │   │   └── HttpResponseUtils.ts
 │   │   │   └── HttpRequestHelper.ts
 │   │   ├── avatarUtils.tsx
+│   │   ├── CLAUDE.md
 │   │   ├── DateUtils.ts
 │   │   ├── fontSizeUtils.tsx
 │   │   ├── HighlightText.module.css

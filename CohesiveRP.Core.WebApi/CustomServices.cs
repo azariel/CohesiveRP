@@ -15,8 +15,11 @@ using CohesiveRP.Core.PromptContext.Builders;
 using CohesiveRP.Core.Services;
 using CohesiveRP.Core.Services.LLMApiProvider;
 using CohesiveRP.Core.Services.Summary;
+using CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement;
 using CohesiveRP.Core.WebApi.BackgroundServices.Characters;
 using CohesiveRP.Core.WebApi.BackgroundServices.Characters.DynamicCharactersCreator;
+using CohesiveRP.Core.WebApi.Workflows.CharacterCardRefinements;
+using CohesiveRP.Core.WebApi.Workflows.CharacterCardRefinements.Abstractions;
 using CohesiveRP.Core.WebApi.Workflows.Characters;
 using CohesiveRP.Core.WebApi.Workflows.Characters.Abstractions;
 using CohesiveRP.Core.WebApi.Workflows.Characters.CharacterSheets;
@@ -85,6 +88,9 @@ namespace CohesiveRP.Core.WebApi
 
             // Workflows.ChatCharacterRolls
             services.AddSingleton<IChatCharacterRollsWorkflow, GetChatCharacterRollsWorkflow>();
+
+            // Workflows.CharacterCardRefinements
+            services.AddSingleton<IGetCharacterCardRefinementsWorkflow, GetCharacterCardRefinementsWorkflow>();
 
             // Workflows.Characters
             services.AddSingleton<IGetAllCharactersWorkflow, GetAllCharactersWorkflow>();
@@ -196,6 +202,7 @@ namespace CohesiveRP.Core.WebApi
             services.AddSingleton<IProseCohesionDal, ProseCohesionDal>();
             services.AddSingleton<IStyleCohesionsDal, StyleCohesionDal>();
             services.AddSingleton<ICharacterCardRefinementDal, CharacterCardRefinementDal>();
+            services.AddSingleton<ICharacterCardRefinementLLMQueryProcessor, CharacterCardRefinementLLMQueryProcessor>();
 
             //// Load the API-format workflow from embedded resources or disk
             //string templateJson = File.ReadAllText("Workflows/CohesiveRP-MainAvatarGenerator-v1.0.api.json");
