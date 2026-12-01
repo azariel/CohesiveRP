@@ -97,7 +97,6 @@ namespace CohesiveRP.Core.WebApi
             services.AddSingleton<IAddCharacterSheetWorkflow, AddCharacterSheetWorkflow>();
             services.AddSingleton<IRegenerateCharacterSheetWorkflow, RegenerateCharacterSheetWorkflow>();
             services.AddSingleton<IExportCharacterCardWorkflow, ExportCharacterCardWorkflow>();
-            services.AddSingleton<IImportCharacterCardWorkflow, ImportCharacterCardWorkflow>();
             services.AddSingleton<IDeleteCharacterAvatarWorkflow, DeleteCharacterAvatarWorkflow>();
             services.AddSingleton<IGetCharacterSheetInstanceWorkflow, GetCharacterSheetInstanceWorkflow>();
             services.AddSingleton<IUpdateCharacterSheetInstanceWorkflow, UpdateCharacterSheetInstanceWorkflow>();
