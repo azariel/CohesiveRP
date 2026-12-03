@@ -7,7 +7,7 @@ using CohesiveRP.Storage.DataAccessLayer.ChatCompletionPresets.BusinessObjects.F
 namespace CohesiveRP.Core.PromptContext.Builders.CharacterRefinement
 {
     /// <summary>
-    /// Renders the character field to refine. The element format wraps it: {{input}} is replaced by the text, {{description}} and {{scenario}} by those character fields.
+    /// Renders the character field to refine. The element format wraps it: {{input}} is replaced by the text, {{description}} and {{scenario}} by those character fields (the scenario stays blank when it was inferred from the description).
     /// </summary>
     public class PromptContextCharacterCardRefinementInputBuilder : IPromptContextElementBuilder
     {
@@ -45,7 +45,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.CharacterRefinement
             string result = string.IsNullOrEmpty(format) ? input : PlaceholdersRegex.Replace(format, m => m.Groups[1].Value switch
             {
                 "description" => character.Description ?? "",
-                "scenario" => character.Scenario ?? "",
+                "scenario" => query.Metadata == CharacterCardRefinementFields.SCENARIO_INFERRED_METADATA ? "" : character.Scenario ?? "",
                 _ => input,
             });
             return ($"{result}{Environment.NewLine}", link);

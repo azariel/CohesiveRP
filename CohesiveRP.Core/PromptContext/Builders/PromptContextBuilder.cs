@@ -12,6 +12,7 @@ using CohesiveRP.Storage.QueryModels.Chat;
 
 namespace CohesiveRP.Core.PromptContext.Summary
 {
+    // TODO: split between contextBuilder by Character or by Chat.
     public class PromptContextBuilder : IPromptContextBuilder
     {
         private IPromptContextElementBuilderFactory promptContextElementBuilderFactory;
@@ -21,10 +22,11 @@ namespace CohesiveRP.Core.PromptContext.Summary
         private BackgroundQueryDbModel backgroundQuery;
         public BackgroundQuerySystemTags tag;
         private ChatCompletionPresetsDbModel presetTypeChatCompletionPreset;
+        private bool isChatless;
 
         public ChatCompletionPresetsDbModel GetChatCompletionPreset() => presetTypeChatCompletionPreset;
 
-        public PromptContextBuilder(ChatCompletionPresetType presetType, IPromptContextElementBuilderFactory promptContextElementBuilderFactory, IStorageService storageService, GlobalSettingsDbModel settings, BackgroundQueryDbModel backgroundQuery, BackgroundQuerySystemTags tag)
+        public PromptContextBuilder(ChatCompletionPresetType presetType, IPromptContextElementBuilderFactory promptContextElementBuilderFactory, IStorageService storageService, GlobalSettingsDbModel settings, BackgroundQueryDbModel backgroundQuery, BackgroundQuerySystemTags tag, bool isChatless = false)
         {
             this.promptContextElementBuilderFactory = promptContextElementBuilderFactory;
             this.storageService = storageService;
@@ -32,6 +34,7 @@ namespace CohesiveRP.Core.PromptContext.Summary
             this.settings = settings;
             this.backgroundQuery = backgroundQuery;
             this.tag = tag;
+            this.isChatless = isChatless;
         }
 
         public virtual async Task<IPromptContext> BuildAsync(string chatId)
@@ -40,14 +43,17 @@ namespace CohesiveRP.Core.PromptContext.Summary
             {
                 // build the prompt context from the Db config, associate context for summarization, etc
                 // Start by getting the chat so we know which presetType ChatCompletionPreset it maps to
-                var chat = await storageService.GetChatAsync(chatId);
-                if (chat == null)
+                // A chatless context (ex: character card refinement) uses the default preset of that type, with no persona or characters
+                var chat = isChatless ? null : await storageService.GetChatAsync(chatId);
+                if (!isChatless && chat == null)
                 {
                     LoggingManager.LogToFile("9472f0e2-0f85-4134-810a-bff77443d9f7", $"Can't build the [{presetType}] prompt context for chat [{chatId}]. Chat was not found in storage.");
                     return null;
                 }
 
-                string chatCompletionPresetId = chat.SelectedChatCompletionPresets?.FirstOrDefault(f => f.Type == presetType)?.ChatCompletionPresetId;
+                string chatCompletionPresetId = isChatless
+                    ? settings?.ChatCompletionPresetsMap?.Map?.FirstOrDefault(f => f.Type == presetType && f.IsDefault)?.ChatCompletionPresetId
+                    : chat.SelectedChatCompletionPresets?.FirstOrDefault(f => f.Type == presetType)?.ChatCompletionPresetId;
 
                 if (chatCompletionPresetId == null)
                 {
@@ -64,9 +70,8 @@ namespace CohesiveRP.Core.PromptContext.Summary
                     return null;
                 }
 
-                var personaLinkedToChat = await storageService.GetPersonaByIdAsync(chat.PersonaId);
-                var charactersLinkedToChat = await storageService.GetCharactersAsync();
-                charactersLinkedToChat = charactersLinkedToChat.Where(w => chat.CharacterIds.Any(a => a == w.CharacterId)).ToArray();
+                var personaLinkedToChat = isChatless ? null : await storageService.GetPersonaByIdAsync(chat.PersonaId);
+                var charactersLinkedToChat = isChatless ? null : (await storageService.GetCharactersAsync()).Where(w => chat.CharacterIds.Any(a => a == w.CharacterId)).ToArray();
 
                 // for each elements in our format, we need to build them accordingly
                 List<IShareableContextLink> shareableLinks = new();

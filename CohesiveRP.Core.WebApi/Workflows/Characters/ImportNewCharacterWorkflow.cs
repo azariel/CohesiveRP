@@ -13,6 +13,7 @@ using CohesiveRP.Core.WebApi.RequestDtos.Characters;
 using CohesiveRP.Core.WebApi.ResponseDtos.Characters;
 using CohesiveRP.Core.WebApi.Workflows.Characters.Abstractions;
 using CohesiveRP.Storage.DataAccessLayer.BackgroundQueries.BusinessObjects;
+using CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement;
 using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements;
 using CohesiveRP.Storage.DataAccessLayer.CharacterCardsRefinements.BusinessObjects;
 using CohesiveRP.Storage.DataAccessLayer.Chats;
@@ -300,6 +301,7 @@ public class ImportNewCharacterWorkflow : IImportNewCharacterWorkflow
                 CharacterId = characterToRefine.CharacterId,
                 DependenciesTags = [CharacterCardRefinementTaskTag.Description.ToString()],
                 Tags = [CharacterCardRefinementTaskTag.Personality.ToString()],
+                Metadata = string.IsNullOrWhiteSpace(characterToRefine.Scenario) ? CharacterCardRefinementFields.SCENARIO_INFERRED_METADATA : null,
             }
         );
 

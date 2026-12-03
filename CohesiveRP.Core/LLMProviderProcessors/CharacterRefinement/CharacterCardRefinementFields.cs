@@ -10,6 +10,11 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
     /// </summary>
     public static class CharacterCardRefinementFields
     {
+        /// <summary>
+        /// Metadata of a Personality task queued while the card had no scenario: the scenario is then inferred from the description and must not feed the personality.
+        /// </summary>
+        public const string SCENARIO_INFERRED_METADATA = "ScenarioInferred";
+
         public static bool TryGetTaskTag(CharacterCardRefinementDbModel query, out CharacterCardRefinementTaskTag taskTag)
         {
             taskTag = default;

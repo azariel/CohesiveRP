@@ -4,7 +4,7 @@
     {
         Pending = 0,
         Processing = 1,
-        Completed = 2,
-        Error = 9,
+        Completed = 100,
+        Error = 101,
     }
 }

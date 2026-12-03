@@ -354,7 +354,11 @@
 }
 
 /* Field being rewritten by a background refinement */
-.refiningField { opacity: 0.55; cursor: progress; }
+.characterDescription:disabled,
+.characterPersonality:disabled,
+.characterScenario:disabled,
+.characterConciseDescription:disabled,
+.characterFirstMessage:disabled { opacity: 0.55; cursor: progress; }
 
 /* Specific sizes */
 .characterDescription  { min-height: 10em; max-height: 100em; height: 20em; resize: vertical; }

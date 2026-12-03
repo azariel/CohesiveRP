@@ -479,7 +479,7 @@ export default function CharacterDetailsComponent() {
                         </label>
                       </div>
                       <textarea
-                        className={`${styles.characterDescription} ${isRefining("Description") ? styles.refiningField : ""}`}
+                        className={styles.characterDescription}
                         disabled={isRefining("Description")}
                         value={characterDescription}
                         onChange={(e) => setCharacterDescription(e.target.value)}
@@ -489,7 +489,7 @@ export default function CharacterDetailsComponent() {
                     <div className={styles.characterPersonalityContainer}>
                       <label className={styles.characterPersonalityLabel}>Personality (injected in main prompt with the description)</label>
                       <textarea
-                        className={`${styles.characterPersonality} ${isRefining("Personality") ? styles.refiningField : ""}`}
+                        className={styles.characterPersonality}
                         disabled={isRefining("Personality")}
                         value={personality}
                         onChange={(e) => setPersonality(e.target.value)}
@@ -499,7 +499,7 @@ export default function CharacterDetailsComponent() {
                     <div className={styles.characterScenarioContainer}>
                       <label className={styles.characterScenarioLabel}>Scenario (injected in main prompt with the description)</label>
                       <textarea
-                        className={`${styles.characterScenario} ${isRefining("Scenario") ? styles.refiningField : ""}`}
+                        className={styles.characterScenario}
                         disabled={isRefining("Scenario")}
                         value={scenario}
                         onChange={(e) => setScenario(e.target.value)}
@@ -509,7 +509,7 @@ export default function CharacterDetailsComponent() {
                     <div className={styles.characterConciseDescriptionContainer}>
                       <label className={styles.characterConciseDescriptionLabel}>Concise Description (always injected in main prompt as this character's description)</label>
                       <textarea
-                        className={`${styles.characterConciseDescription} ${isRefining("ConciseDescription") ? styles.refiningField : ""}`}
+                        className={styles.characterConciseDescription}
                         disabled={isRefining("ConciseDescription")}
                         value={conciseDescription}
                         onChange={(e) => setConciseDescription(e.target.value)}
@@ -523,7 +523,7 @@ export default function CharacterDetailsComponent() {
 
                     <div className={styles.characterFirstMessageContainer}>
                       <label className={styles.characterFirstMessageLabel}>First Message</label>
-                      <textarea className={`${styles.characterFirstMessage} ${isRefining("FirstMessage") ? styles.refiningField : ""}`} disabled={isRefining("FirstMessage")} value={firstMessage} onChange={(e) => setFirstMessage(e.target.value)} />
+                      <textarea className={styles.characterFirstMessage} disabled={isRefining("FirstMessage")} value={firstMessage} onChange={(e) => setFirstMessage(e.target.value)} />
                     </div>
 
                     <div className={styles.characterCreatorContainer}>
