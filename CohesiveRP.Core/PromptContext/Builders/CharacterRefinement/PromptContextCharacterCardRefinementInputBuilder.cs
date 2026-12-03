@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement;
 using CohesiveRP.Core.PromptContext.Abstractions;
 using CohesiveRP.Core.Services;
@@ -6,11 +7,11 @@ using CohesiveRP.Storage.DataAccessLayer.ChatCompletionPresets.BusinessObjects.F
 namespace CohesiveRP.Core.PromptContext.Builders.CharacterRefinement
 {
     /// <summary>
-    /// Renders the character field to refine. The element format wraps it: {{input}} is replaced by the text.
+    /// Renders the character field to refine. The element format wraps it: {{input}} is replaced by the text, {{description}} and {{scenario}} by those character fields.
     /// </summary>
     public class PromptContextCharacterCardRefinementInputBuilder : IPromptContextElementBuilder
     {
-        private const string INPUT_PLACEHOLDER = "{{input}}";
+        private static readonly Regex PlaceholdersRegex = new(@"\{\{(input|description|scenario)\}\}", RegexOptions.Compiled);
         private readonly IStorageService storageService;
         private readonly PromptContextFormatElement promptContextFormatElement;
         private readonly string refinementQueryId;
@@ -40,8 +41,13 @@ namespace CohesiveRP.Core.PromptContext.Builders.CharacterRefinement
             string input = CharacterCardRefinementFields.GetText(character, query, taskTag) ?? "";
             string format = promptContextFormatElement?.Options?.Format;
 
-            // No macro injection: the card text must reach the LLM untouched
-            string result = string.IsNullOrEmpty(format) ? input : format.Replace(INPUT_PLACEHOLDER, input);
+            // No macro injection: the card text must reach the LLM untouched. One pass, so a placeholder written inside a card field stays as is.
+            string result = string.IsNullOrEmpty(format) ? input : PlaceholdersRegex.Replace(format, m => m.Groups[1].Value switch
+            {
+                "description" => character.Description ?? "",
+                "scenario" => character.Scenario ?? "",
+                _ => input,
+            });
             return ($"{result}{Environment.NewLine}", link);
         }
     }

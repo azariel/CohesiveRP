@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using CohesiveRP.Common.Diagnostics;
 using CohesiveRP.Common.Utils;
 using CohesiveRP.Common.Utils.Parsers;
@@ -19,6 +20,10 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
         private const int MAX_PERSONALITY_LENGTH = 1024;
         private const int MAX_CONCISE_DESCRIPTION_LENGTH = 256;
         private const int LLM_QUERY_TIMEOUT_MS = 1800000;
+        private const int LOGGED_OUTPUT_LENGTH = 300;
+
+        // Input sections of the prompt. A model may wrap its answer in them.
+        private static readonly Regex InputTagsRegex = new(@"</?(Card_Text|Character_Description|Character_Scenario)>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private readonly IStorageService storageService;
         private readonly IHttpLLMApiProviderService httpLLMApiProviderService;
@@ -41,9 +46,9 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
 
             var character = await storageService.GetCharacterByIdAsync(query.CharacterId);
             string sourceText = character == null ? null : CharacterCardRefinementFields.GetText(character, query, taskTag);
-            if (string.IsNullOrWhiteSpace(sourceText))
+            if (character == null || (string.IsNullOrWhiteSpace(sourceText) && !CharacterCardRefinementFields.CanInferFromDescription(character, taskTag)))
             {
-                // Character deleted, or nothing to refine in this field
+                // Character deleted, or nothing to refine in this field (a blank scenario or personality is written from the description)
                 return CharacterCardRefinementResult.Completed;
             }
 
@@ -74,10 +79,10 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
                     return CharacterCardRefinementResult.Failed;// No provider available, or the call failed
                 }
 
-                string output = ChatMessageParserUtils.ParseMessage(response.Messages.Last().Content, true)?.Trim();
+                string output = InputTagsRegex.Replace(ChatMessageParserUtils.ParseMessage(response.Messages.Last().Content, true) ?? "", "").Trim();
                 if (!IsValid(taskTag, sourceText, output, out string validationError))
                 {
-                    LoggingManager.LogToFile("d5e91b3c-6a04-4f78-b2c9-7e3a0f8d1c46", $"Character [{query.CharacterId}]: the [{taskTag}] refinement was rejected (attempt {attempt}/{MAX_VALIDATION_ATTEMPTS}). {validationError}");
+                    LoggingManager.LogToFile("d5e91b3c-6a04-4f78-b2c9-7e3a0f8d1c46", $"Character [{query.CharacterId}]: the [{taskTag}] refinement was rejected (attempt {attempt}/{MAX_VALIDATION_ATTEMPTS}). {validationError} Output: [{(output.Length > LOGGED_OUTPUT_LENGTH ? output[..LOGGED_OUTPUT_LENGTH] : output)}]");
                     continue;
                 }
 
@@ -119,12 +124,6 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
             if (string.IsNullOrWhiteSpace(output))
             {
                 error = "The output was empty.";
-                return false;
-            }
-
-            if (output.Contains("<Card_Text>", StringComparison.OrdinalIgnoreCase) || output.Contains("</Card_Text>", StringComparison.OrdinalIgnoreCase))
-            {
-                error = "The output echoed the input tags.";
                 return false;
             }
 

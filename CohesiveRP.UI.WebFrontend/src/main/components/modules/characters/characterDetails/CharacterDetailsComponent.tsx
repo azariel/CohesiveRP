@@ -66,7 +66,7 @@ export default function CharacterDetailsComponent() {
   const activeRefinementIdsRef = useRef<string[]>([]);
   const pollRefinementsRef = useRef<() => Promise<void>>(async () => {});
   const isRefining = (tag: string): boolean => {
-    return refinements.some((r) => r.status === "Processing" || r.status === "Pending" && (r.tags != null && r.tags[0] === tag));
+    return refinements.some((r) => (r.status === "Processing" || r.status === "Pending") && r.tags != null && r.tags[0] === tag);
   };
 
   // Loads the refined fields of the tasks that just completed from the server.

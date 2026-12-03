@@ -80,6 +80,15 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
             }
         }
 
+        /// <summary>
+        /// The scenario and the personality can be written from the description when they are blank.
+        /// </summary>
+        public static bool CanInferFromDescription(CharacterDbModel character, CharacterCardRefinementTaskTag taskTag)
+        {
+            return (taskTag == CharacterCardRefinementTaskTag.Scenario || taskTag == CharacterCardRefinementTaskTag.Personality)
+                && !string.IsNullOrWhiteSpace(character?.Description);
+        }
+
         private static bool TryGetGreetingIndex(CharacterDbModel character, CharacterCardRefinementDbModel query, out int index)
         {
             index = -1;
