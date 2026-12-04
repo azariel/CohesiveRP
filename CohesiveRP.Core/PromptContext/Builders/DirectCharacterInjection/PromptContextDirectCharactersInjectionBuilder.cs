@@ -31,6 +31,13 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
                 return (null, new ShareableContextLink{ LinkedBuilder = this });
             }
 
+            var hotMessages = await storageService.GetAllHotMessagesAsync(chatDbModel.ChatId);
+            bool includeScenario = false;
+            if(hotMessages.Messages?.Count <= 10)
+            {
+                includeScenario = true;
+            }
+
             var persona = await storageService.GetPersonaByIdAsync(chatDbModel.PersonaId);
             var characters = await storageService.GetCharactersAsync();
             string str = "";
@@ -44,7 +51,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
                         .Replace("{{character_name}}", character.Name)
                         .Replace("{{character_description}}", character.Description)
                         .Replace("{{character_personality}}", WrapIfAny("personality", character.Personality))
-                        .Replace("{{character_scenario}}", WrapIfAny("scenario", character.Scenario))
+                        .Replace("{{character_scenario}}", includeScenario ? WrapIfAny("scenario", character.Scenario) : string.Empty)
                         .InjectMacros(characterName: character.Name)
                         .Trim()
                         .TrimEnd(Environment.NewLine.ToCharArray());
