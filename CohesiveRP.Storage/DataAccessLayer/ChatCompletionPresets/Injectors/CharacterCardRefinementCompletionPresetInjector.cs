@@ -78,7 +78,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.ChatCompletionPresets.Injectors
                     "- Text wrapped in asterisks that describes an action or the scene is narration: remove the asterisks.\n" +
                     "- Text wrapped in asterisks that is what the character thinks (\"I wonder...\", \"Why does...?\") stays between asterisks.\n" +
                     "- Spoken words with no quotes get quotes. Curly quotes and guillemets become straight double quotes.\n" +
-                    "- Remove bold (double asterisks). Keep the paragraphs and line breaks.\n" +
+                    "- Remove bold (double asterisks) and backticks. Keep the paragraphs and line breaks.\n" +
                     "- Keep every word, every punctuation mark and the same order. Do not add, remove, translate, reorder or paraphrase anything. Only asterisks and quotation marks may change.\n" +
                     "- Plain text that is narration (no quotes, no asterisks) stays plain. Do not add quotes to it.\n" +
                     "- Lines spoken by {{user}} keep their quotes like any other speech.\n" +

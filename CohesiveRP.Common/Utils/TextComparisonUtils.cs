@@ -7,8 +7,8 @@ namespace CohesiveRP.Common.Utils
     /// </summary>
     public static class TextComparisonUtils
     {
-        // Characters used to mark thoughts and speech (asterisks, straight and typographic double quotes)
-        private static readonly HashSet<char> markupCharacters = new() { '*', '"', '“', '”', '„', '‟', '«', '»' };
+        // Characters used to mark thoughts and speech (asterisks, straight and typographic double quotes), and stray backticks
+        private static readonly HashSet<char> markupCharacters = new() { '*', '`', '"', '“', '”', '„', '‟', '«', '»' };
 
         /// <summary>
         /// True when both texts hold the same chars in the same order once the markup chars (defined in markupCharacters such as asterisks, double quotes) and all whitespace are ignored.
