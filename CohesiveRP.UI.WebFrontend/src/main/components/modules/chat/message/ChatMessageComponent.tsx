@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import type { ChatMessage } from "../../../../../ResponsesDto/chat/BusinessObjects/ChatMessage";
 import styles from "./ChatMessageComponent.module.css";
-import { HiBeaker, HiMiniChevronRight } from "react-icons/hi2";
+import { HiBeaker, HiMiniChevronLeft, HiMiniChevronRight } from "react-icons/hi2";
 import { GrRevert } from "react-icons/gr";
 import { MdOutlineSummarize } from "react-icons/md";
 import { FormatDateTimeDurationMinutesAndSeconds, FormatUtcDate, ParseFocusedGenerationDate } from "../../../../../utils/DateUtils";
@@ -12,6 +12,7 @@ import { getFromServerApiAsync } from "../../../../../utils/http/HttpRequestHelp
 import type { ServerApiExceptionResponseDto } from "../../../../../ResponsesDto/Exceptions/ServerApiExceptionResponseDto";
 import type { PromptResponseDto } from "../../../../../ResponsesDto/chat/PromptResponseDto";
 import { sharedContext } from "../../../../../store/AppSharedStoreContext";
+import type { GreetingSelector } from "../../../../hooks/useGreetingSelector";
 import type { SharedContextChatType } from "../../../../../store/SharedContextChatType";
 
 interface Props {
@@ -21,12 +22,14 @@ interface Props {
   enableDeleteBtn?: boolean;
   enableSwipeBtn?: boolean;
   isEditable?: boolean;
+  // Greeting selector, for the very first message of a chat. Replaces the swipe button when there is more than one greeting.
+  greetingSelector?: GreetingSelector;
   onSave?: (messageId: string, newContent: string) => Promise<void>;
   onSwipe?: (chatId: string, messageId: string) => Promise<void>;
   onDelete?: (messageId: string) => Promise<void>;
 }
 
-export default function ChatMessageComponent({ message, chatId, isLastMessage = false, enableSwipeBtn = false, enableDeleteBtn = false, isEditable = false, onSave, onSwipe, onDelete }: Props) {
+export default function ChatMessageComponent({ message, chatId, isLastMessage = false, enableSwipeBtn = false, enableDeleteBtn = false, isEditable = false, greetingSelector, onSave, onSwipe, onDelete }: Props) {
   const { activeModule } = sharedContext<SharedContextChatType>();
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(message?.content ?? "");
@@ -290,7 +293,13 @@ export default function ChatMessageComponent({ message, chatId, isLastMessage = 
               ) : (
                 <div />
               )}
-              {enableSwipeBtn ? (
+              {greetingSelector && greetingSelector.count > 1 ? (
+                <div className={styles.messageContentFooterRightSideSwipeIcons}>
+                  <HiMiniChevronLeft className={`${styles.messageContentFooterRightSideSwipeIconsBtn} ${greetingSelector.isSwitching ? styles.swipeIconsBtnDisabled : ""}`} title="Previous greeting" onClick={() => greetingSelector.switchGreeting(-1)} />
+                  <label className={styles.messageContentFooterRightSideSwipeIconsLabel}>{greetingSelector.index + 1}/{greetingSelector.count}</label>
+                  <HiMiniChevronRight className={`${styles.messageContentFooterRightSideSwipeIconsBtn} ${greetingSelector.isSwitching ? styles.swipeIconsBtnDisabled : ""}`} title="Next greeting" onClick={() => greetingSelector.switchGreeting(1)} />
+                </div>
+              ) : enableSwipeBtn ? (
                 <div className={styles.messageContentFooterRightSideSwipeIcons}>
                   <label className={styles.messageContentFooterRightSideSwipeIconsLabel}>1/1</label>
                   <HiMiniChevronRight className={styles.messageContentFooterRightSideSwipeIconsBtn} onClick={handleSwipe} />

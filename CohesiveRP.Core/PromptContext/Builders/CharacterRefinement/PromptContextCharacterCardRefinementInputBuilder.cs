@@ -12,6 +12,8 @@ namespace CohesiveRP.Core.PromptContext.Builders.CharacterRefinement
     public class PromptContextCharacterCardRefinementInputBuilder : IPromptContextElementBuilder
     {
         private static readonly Regex PlaceholdersRegex = new(@"\{\{(input|description|scenario)\}\}", RegexOptions.Compiled);
+        // An input section left empty after the substitution. Sent as is, a model asks for the missing text instead of doing its job.
+        private static readonly Regex EmptySectionsRegex = new(@"<(Card_Text|Character_Description|Character_Scenario|Current_Personality)>\s*</\1>\s*", RegexOptions.Compiled);
         private readonly IStorageService storageService;
         private readonly PromptContextFormatElement promptContextFormatElement;
         private readonly string refinementQueryId;
@@ -48,6 +50,8 @@ namespace CohesiveRP.Core.PromptContext.Builders.CharacterRefinement
                 "scenario" => query.Metadata == CharacterCardRefinementFields.SCENARIO_INFERRED_METADATA ? "" : character.Scenario ?? "",
                 _ => input,
             });
+
+            result = EmptySectionsRegex.Replace(result, "").Trim();
             return ($"{result}{Environment.NewLine}", link);
         }
     }

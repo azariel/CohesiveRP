@@ -19,11 +19,15 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
     {
         private const int MAX_VALIDATION_ATTEMPTS = 3;
         private const int MAX_PERSONALITY_LENGTH = 200;
-        private const int MAX_CONCISE_DESCRIPTION_LENGTH = 256;
+        private const int MAX_CONCISE_DESCRIPTION_LENGTH = 160;
+        private const int MIN_PERSONALITY_SEPARATORS = 3;
         private const int LLM_QUERY_TIMEOUT_MS = 1800000;
         private const int LOGGED_OUTPUT_LENGTH = 500;
         // Input sections of the prompt. A model may wrap its answer in them.
-        private static readonly Regex InputTagsRegex = new(@"</?(Card_Text|Character_Description|Character_Scenario)>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex InputTagsRegex = new(@"</?(Card_Text|Character_Description|Character_Scenario|Current_Personality)>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // First sentence of a text
+        private static readonly Regex FirstSentenceRegex = new(@"^.+?[.!?](?=\s|$)", RegexOptions.Singleline | RegexOptions.Compiled);
 
         private readonly IStorageService storageService;
         private readonly IHttpLLMApiProviderService httpLLMApiProviderService;
@@ -77,10 +81,15 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
                 var response = await httpLLMApiProviderService.QueryApiAsync(presetType.ToString(), globalSettings.LLMProviders.ToArray(), availableProviders, promptContext, null, token);
                 if (response?.Messages == null || response.Messages.Length <= 0)
                 {
-                    return CharacterCardRefinementResult.Failed;// No provider available, or the call failed
+                    return CharacterCardRefinementResult.Retry;// No provider available (busy or unreachable), or the call failed
                 }
 
                 string output = InputTagsRegex.Replace(ChatMessageParserUtils.ParseMessage(response.Messages.Last().Content, true) ?? "", "").Trim();
+                if (taskTag == CharacterCardRefinementTaskTag.ConciseDescription)
+                {
+                    output = NormalizeConciseDescription(output, character.Name);
+                }
+
                 if (!IsValid(taskTag, sourceText, output, out string validationError))
                 {
                     string snippet = (output.Length > LOGGED_OUTPUT_LENGTH ? output[..LOGGED_OUTPUT_LENGTH] : output).ReplaceLineEndings(" ");
@@ -123,6 +132,21 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
             return CharacterCardRefinementResult.Completed;
         }
 
+        /// <summary>
+        /// Keeps the first sentence only, without the character name (it is added when saving).
+        /// </summary>
+        private static string NormalizeConciseDescription(string output, string characterName)
+        {
+            var firstSentence = FirstSentenceRegex.Match(output);
+            string text = (firstSentence.Success ? firstSentence.Value : output).Trim();
+            if (!string.IsNullOrWhiteSpace(characterName))
+            {
+                text = Regex.Replace(text, $@"^(?:{Regex.Escape(characterName.Trim())}\b|\{{\{{char\}}\}})\s*(?:,|:|-|–|—|\bis\b|\bwas\b)?\s*", "", RegexOptions.IgnoreCase).Trim();
+            }
+
+            return text;
+        }
+
         private static bool IsValid(CharacterCardRefinementTaskTag taskTag, string sourceText, string output, out string error)
         {
             error = null;
@@ -139,10 +163,13 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
                     // Only the markup may change
                     if (!TextComparisonUtils.AreEqualIgnoringMarkup(ChatMessageParserUtils.ParseMessage(sourceText), output))
                     {
-                        error = "The words of the greeting changed.";
+                        error = $"The words of the greeting changed. {TextComparisonUtils.DescribeFirstDifference(ChatMessageParserUtils.ParseMessage(sourceText), output)}";
                         return false;
                     }
                     break;
+                case CharacterCardRefinementTaskTag.Personality when output.Count(c => c == ',') < MIN_PERSONALITY_SEPARATORS:
+                    error = "The personality is not a comma-separated list of traits.";
+                    return false;
                 case CharacterCardRefinementTaskTag.Personality when output.Length > MAX_PERSONALITY_LENGTH:
                     error = $"The personality exceeded {MAX_PERSONALITY_LENGTH} characters.";
                     return false;

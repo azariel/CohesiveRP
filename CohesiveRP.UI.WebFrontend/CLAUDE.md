@@ -38,6 +38,8 @@ When a new chat is created, a copy of the Character Sheet of each character link
 ## Frontend
 The frontend gives a way for the user to interact with the AI, by roleplaying (Chat tab), but also to configure what characters are available, how they are setup, the images, the inference servers available, the completion presets, etc.
 
+On the very first message of a chat (an AI message alone, nothing archived), the swipe button is replaced by greeting arrows (`useGreetingSelector`): the first message and the character's alternate greetings are cycled, and each switch PUTs the raw greeting on the message. The current greeting is found by matching the message text (`macrosUtils.ts` mirrors the backend placeholder replacement); no match means index 0.
+
 ### Header
 The header allows the user of the application to select a View to show on screen. The Header is always anchored at the very top of the screen and takes 100% width, positioning the buttons in a reactive way to adapt to different screen resolutions.
 

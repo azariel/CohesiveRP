@@ -7,6 +7,7 @@ import type { ChatMessagesResponseDto } from "../../../../ResponsesDto/chat/Chat
 import type { ServerApiExceptionResponseDto } from "../../../../ResponsesDto/Exceptions/ServerApiExceptionResponseDto";
 import BackgroundQueriesStatusComponent from "./backgroundQueriesStatus/BackgroundQueriesStatusComponent";
 import { useBackgroundQueriesPoller } from "../../../hooks/useBackgroundQueriesPoller";
+import { useGreetingSelector } from "../../../hooks/useGreetingSelector";
 
 /* Store */
 import { sharedContext } from '../../../../store/AppSharedStoreContext';
@@ -92,6 +93,8 @@ const {
       messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
     }
   }, []);
+
+  const greetingSelector = useGreetingSelector(activeModule?.chatId, messages, setMessages, activeModule?.nbColdMessages ?? 0);
 
   const handleSaveMessage = async (messageId: string, newContent: string) => {
     const updatedMessage = messages.find((m) => m.messageId === messageId);
@@ -200,7 +203,8 @@ const {
                     chatId={activeModule?.chatId}
                     isLastMessage={isLastMessage}
                     enableDeleteBtn={isLastMessage && message.messageId !== TEMP_AI_REPLY_MESSAGE_ID_WHEN_GENERATING_MAIN_QUERY}
-                    enableSwipeBtn={isLastMessage && message.messageId !== TEMP_AI_REPLY_MESSAGE_ID_WHEN_GENERATING_MAIN_QUERY}
+                    enableSwipeBtn={isLastMessage && messages.length > 1 && message.messageId !== TEMP_AI_REPLY_MESSAGE_ID_WHEN_GENERATING_MAIN_QUERY}
+                    greetingSelector={message.messageId === greetingSelector.messageId ? greetingSelector : undefined}
                     isEditable={!message.summarized && index >= messages.length - 3}
                     onSave={handleSaveMessage}
                     onSwipe={handleSwipeMessage}

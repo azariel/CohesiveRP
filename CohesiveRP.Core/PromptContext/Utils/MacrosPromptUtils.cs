@@ -4,7 +4,8 @@
     /// <summary>
     /// Handles the following macros:
     /// {{user}} => Replaces with the user's name.
-    /// {{char}} => Replaces with the character's name (first one tied to the chat).
+    /// {{char}} and {{character}} => Replaces with the character's name (first one tied to the chat).
+    /// Placeholders are matched in any casing.
     /// TODO
     /// {{// this is a comment }}
     /// {{ random:optionA:optionB:optionC:optionD }}
@@ -24,18 +25,13 @@
 
             if(!string.IsNullOrWhiteSpace(userName))
             {
-                outputText = outputText.Replace(Constants.USER_PLACEHOLDER, userName);
-                outputText = outputText.Replace(Constants.USER_PLACEHOLDER_VARIANT_1, userName);
+                outputText = outputText.Replace(Constants.USER_PLACEHOLDER, userName, StringComparison.OrdinalIgnoreCase);
             }
 
             if(!string.IsNullOrWhiteSpace(characterName))
             {
-                outputText = outputText.Replace(Constants.CHARACTER_PLACEHOLDER, characterName);
-                outputText = outputText.Replace(Constants.CHARACTER_PLACEHOLDER_VARIANT_1, characterName);
-                outputText = outputText.Replace(Constants.CHARACTER_PLACEHOLDER_VARIANT_2, characterName);
-                outputText = outputText.Replace(Constants.CHARACTER_PLACEHOLDER_VARIANT_3, characterName);
-                outputText = outputText.Replace(Constants.CHARACTER_PLACEHOLDER_VARIANT_4, characterName);
-                outputText = outputText.Replace(Constants.CHARACTER_PLACEHOLDER_VARIANT_5, characterName);
+                outputText = outputText.Replace(Constants.CHARACTER_PLACEHOLDER, characterName, StringComparison.OrdinalIgnoreCase);
+                outputText = outputText.Replace(Constants.CHARACTER_PLACEHOLDER_VARIANT_1, characterName, StringComparison.OrdinalIgnoreCase);
             }
 
             return outputText;

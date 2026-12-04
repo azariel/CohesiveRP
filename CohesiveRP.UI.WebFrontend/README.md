@@ -97,7 +97,8 @@
 │   │   │   │   └── CLAUDE.md
 │   │   │   └── CLAUDE.md
 │   │   ├── hooks/
-│   │   │   └── useBackgroundQueriesPoller.ts
+│   │   │   ├── useBackgroundQueriesPoller.ts
+│   │   │   └── useGreetingSelector.ts
 │   │   └── Constants.ts
 │   ├── RequestDto/
 │   │   ├── characters/
@@ -196,6 +197,7 @@
 │   │   ├── fontSizeUtils.tsx
 │   │   ├── HighlightText.module.css
 │   │   ├── HighlightText.tsx
+│   │   ├── macrosUtils.ts
 │   │   └── uuid.ts
 │   ├── App.css
 │   ├── App.tsx

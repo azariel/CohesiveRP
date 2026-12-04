@@ -11,11 +11,11 @@ namespace CohesiveRP.Common.Utils
                 return rawText;
             }
 
-            rawText = rawText.Trim()
-                .Replace(Constants.USER_PLACEHOLDER, userName)
-                .Replace(Constants.CHARACTER_PLACEHOLDER, characterName);
-
-            return rawText;
+            // Any casing: {{char}}, {{Char}}, {{CHARACTER}}, {{User}}...
+            return rawText.Trim()
+                .Replace(Constants.USER_PLACEHOLDER, userName, StringComparison.OrdinalIgnoreCase)
+                .Replace(Constants.CHARACTER_PLACEHOLDER, characterName, StringComparison.OrdinalIgnoreCase)
+                .Replace(Constants.CHARACTER_PLACEHOLDER_VARIANT_1, characterName, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

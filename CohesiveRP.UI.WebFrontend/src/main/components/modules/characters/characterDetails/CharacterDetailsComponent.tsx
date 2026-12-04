@@ -65,23 +65,44 @@ export default function CharacterDetailsComponent() {
   // Refinement tasks of this character. A field is locked while its task (CharacterCardRefinementTaskTag name) is Processing.
   const activeRefinementIdsRef = useRef<string[]>([]);
   const pollRefinementsRef = useRef<() => Promise<void>>(async () => {});
-  const isRefining = (tag: string): boolean => {
-    return refinements.some((r) => (r.status === "Processing" || r.status === "Pending") && r.tags != null && r.tags[0] === tag);
+  // `metadata` narrows the task to one alternate greeting (its index).
+  const findActiveRefinement = (tag: string, metadata?: string) => {
+    return refinements.find((r) => (r.status === "Processing" || r.status === "Pending") && r.tags != null && r.tags[0] === tag && (metadata === undefined || r.metadata === metadata));
+  };
+  const isRefining = (tag: string, metadata?: string): boolean => findActiveRefinement(tag, metadata) != null;
+
+  // State shown next to a field label while its task is queued or running. Refreshed by the refinements poll.
+  const refinementBadge = (tag: string, metadata?: string) => {
+    const task = findActiveRefinement(tag, metadata);
+    if (!task) return null;
+    return (
+      <span className={task.status === "Processing" ? styles.refinementBadgeProcessing : styles.refinementBadgeQueued}>
+        {task.status === "Processing" ? "Refining…" : "Queued for refinement"}
+      </span>
+    );
   };
 
   // Loads the refined fields of the tasks that just completed from the server.
-  const refreshRefinedFields = async (tags: string[]) => {
+  // A greeting task carries the index of its greeting in `metadata`: only that one is replaced, so unsaved edits to the other greetings stay.
+  const refreshRefinedFields = async (completed: { tag: string; metadata: string | null }[]) => {
     const response = await getFromServerApiAsync<CharacterResponseDto>(`api/characters/${activeModule.selectedCharacterId}`);
     const c = response?.character;
     if (!c || response?.code !== 200) return;
-    tags.forEach((tag) => {
+    completed.forEach(({ tag, metadata }) => {
       switch (tag) {
         case "Scenario": setScenario(c.scenario ?? ""); break;
         case "Description": setCharacterDescription(c.description ?? ""); break;
         case "Personality": setPersonality(c.personality ?? ""); break;
         case "ConciseDescription": setConciseDescription(c.conciseDescription ?? ""); break;
         case "FirstMessage": setFirstMessage(c.firstMessage ?? ""); break;
-        case "Greeting": setAlternateGreetings(c.alternateGreetings ?? []); break;
+        case "Greeting": {
+          const index = Number(metadata);
+          const refined = c.alternateGreetings?.[index];
+          if (Number.isInteger(index) && refined !== undefined) {
+            setAlternateGreetings((prev) => prev.map((g, i) => i === index ? refined : g));
+          }
+          break;
+        }
       }
     });
   };
@@ -91,15 +112,15 @@ export default function CharacterDetailsComponent() {
     const response = await getFromServerApiAsync<CharacterCardRefinementsResponseDto>(`api/characterCardRefinements?characterId=${activeModule.selectedCharacterId}`);
     if (!response || response.code !== 200 || !response.refinements) return;
 
-    const completedTags = response.refinements
+    const completedTasks = response.refinements
       .filter((r) => r.status === "Completed" && (r.tags != null && !!r.tags[0]) && activeRefinementIdsRef.current.includes(r.characterCardRefinementQueryId))
-      .map((r) => r.tags !== null ? r.tags[0] : "" as string);
+      .map((r) => ({ tag: r.tags !== null ? r.tags[0] : "", metadata: r.metadata }));
     activeRefinementIdsRef.current = response.refinements
       .filter((r) => r.status === "Pending" || r.status === "Processing")
       .map((r) => r.characterCardRefinementQueryId);
     setRefinements(response.refinements);
-    if (completedTags.length > 0) {
-      await refreshRefinedFields(completedTags);
+    if (completedTasks.length > 0) {
+      await refreshRefinedFields(completedTasks);
     }
   };
   pollRefinementsRef.current = pollRefinements;
@@ -466,7 +487,10 @@ export default function CharacterDetailsComponent() {
 
                     <div className={styles.characterDescriptionContainer}>
                       <div className={styles.descriptionLabelRow}>
-                        <label className={styles.characterDescriptionLabel}>Description</label>
+                        <div className={styles.labelWithBadge}>
+                          <label className={styles.characterDescriptionLabel}>Description</label>
+                          {refinementBadge("Description")}
+                        </div>
                         <label className={styles.checkboxLabel}>
                           <input
                             type="checkbox"
@@ -487,7 +511,10 @@ export default function CharacterDetailsComponent() {
                     </div>
 
                     <div className={styles.characterPersonalityContainer}>
-                      <label className={styles.characterPersonalityLabel}>Personality (injected in main prompt with the description)</label>
+                      <div className={styles.labelWithBadge}>
+                        <label className={styles.characterPersonalityLabel}>Personality (injected in main prompt with the description)</label>
+                        {refinementBadge("Personality")}
+                      </div>
                       <textarea
                         className={styles.characterPersonality}
                         disabled={isRefining("Personality")}
@@ -497,7 +524,10 @@ export default function CharacterDetailsComponent() {
                     </div>
 
                     <div className={styles.characterScenarioContainer}>
-                      <label className={styles.characterScenarioLabel}>Scenario (injected in main prompt with the description)</label>
+                      <div className={styles.labelWithBadge}>
+                        <label className={styles.characterScenarioLabel}>Scenario (injected in main prompt with the description)</label>
+                        {refinementBadge("Scenario")}
+                      </div>
                       <textarea
                         className={styles.characterScenario}
                         disabled={isRefining("Scenario")}
@@ -507,7 +537,10 @@ export default function CharacterDetailsComponent() {
                     </div>
 
                     <div className={styles.characterConciseDescriptionContainer}>
-                      <label className={styles.characterConciseDescriptionLabel}>Concise Description (always injected in main prompt as this character's description)</label>
+                      <div className={styles.labelWithBadge}>
+                        <label className={styles.characterConciseDescriptionLabel}>Concise Description (always injected in main prompt as this character's description)</label>
+                        {refinementBadge("ConciseDescription")}
+                      </div>
                       <textarea
                         className={styles.characterConciseDescription}
                         disabled={isRefining("ConciseDescription")}
@@ -522,9 +555,40 @@ export default function CharacterDetailsComponent() {
                     </div>
 
                     <div className={styles.characterFirstMessageContainer}>
-                      <label className={styles.characterFirstMessageLabel}>First Message</label>
+                      <div className={styles.labelWithBadge}>
+                        <label className={styles.characterFirstMessageLabel}>First Message</label>
+                        {refinementBadge("FirstMessage")}
+                      </div>
                       <textarea className={styles.characterFirstMessage} disabled={isRefining("FirstMessage")} value={firstMessage} onChange={(e) => setFirstMessage(e.target.value)} />
                     </div>
+
+                    {alternateGreetings.map((greeting, index) => (
+                      <div className={styles.characterFirstMessageContainer} key={index}>
+                        <div className={styles.descriptionLabelRow}>
+                          <div className={styles.labelWithBadge}>
+                            <label className={styles.characterFirstMessageLabel}>Greeting {index + 1}</label>
+                            {refinementBadge("Greeting", index.toString())}
+                          </div>
+                          <button
+                            type="button"
+                            className={styles.jsonActionButton}
+                            disabled={isRefining("Greeting")}
+                            onClick={() => setAlternateGreetings((prev) => prev.filter((_, i) => i !== index))}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <textarea
+                          className={styles.characterFirstMessage}
+                          disabled={isRefining("Greeting", index.toString())}
+                          value={greeting}
+                          onChange={(e) => setAlternateGreetings((prev) => prev.map((g, i) => i === index ? e.target.value : g))}
+                        />
+                      </div>
+                    ))}
+                    <button type="button" className={styles.jsonActionButton} onClick={() => setAlternateGreetings((prev) => [...prev, ""])}>
+                      Add greeting
+                    </button>
 
                     <div className={styles.characterCreatorContainer}>
                       <label className={styles.characterCreatorLabel}>Creator</label>

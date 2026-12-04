@@ -422,3 +422,8 @@
         margin-right: 0.3em;
     }
 }
+
+.swipeIconsBtnDisabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
