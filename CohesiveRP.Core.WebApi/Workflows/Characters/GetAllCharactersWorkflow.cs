@@ -33,6 +33,9 @@ public class GetAllCharactersWorkflow : IGetAllCharactersWorkflow
             };
         }
 
+        // Computed over every character, not only the ones returned below
+        HashSet<string> idsWithParent = CharacterLinksUtils.GetCharacterIdsWithParent(characters);
+
         // Convert DbModel to an acceptable web model (without sensitive information)
         var responseDto = new CharactersResponseDto
         {
@@ -54,6 +57,7 @@ public class GetAllCharactersWorkflow : IGetAllCharactersWorkflow
                 FirstMessage = s.FirstMessage,
                 AlternateGreetings = s.AlternateGreetings,
                 LastActivityAtUtc = s.LastActivityAtUtc,
+                HasLinkedParent = idsWithParent.Contains(s.CharacterId),
                 ImageGenerationConfiguration = new CharacterImageGenerationConfiguration()
                 {
                     IllustratorTag = s.ImageGenerationConfiguration?.IllustratorTag,

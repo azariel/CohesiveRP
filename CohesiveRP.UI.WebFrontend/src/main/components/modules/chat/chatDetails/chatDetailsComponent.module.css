@@ -288,6 +288,44 @@
   margin-left: 0.4em;
 }
 
+.selectedChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin-top: 0.2em;
+}
+
+.selectedChipsHint {
+  font-size: 0.78em;
+  font-family: "Georgia", serif;
+  color: #e5736b;
+  padding-left: 0.2em;
+}
+
+.mainBadge,
+.makeMainButton {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 0.15em;
+  flex-shrink: 0;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+.mainBadge {
+  color: #f6911d;
+}
+
+.makeMainButton {
+  cursor: pointer;
+  color: rgb(140, 140, 160);
+}
+
+.makeMainButton:hover {
+  color: #f6911d;
+}
+
 .lorebookDropdownMenu {
   position: absolute;
   top: calc(100% + 4px);

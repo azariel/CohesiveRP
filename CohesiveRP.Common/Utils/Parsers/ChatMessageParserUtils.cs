@@ -47,8 +47,24 @@ namespace CohesiveRP.Common.Utils.Parsers
             // convert double single-quotes to double quotes
             message = Regex.Replace(message, @"''", "\"");
 
+            // replace <p>...</p> (and any stray trailing period like </p>.) with bold text
+            // Note: Markdown bold requires no leading/trailing spaces inside **...**
+            message = Regex.Replace(
+                message,
+                @"(?is)<p\b[^>]*>\s*(.*?)\s*</p>\.?",
+                match =>
+                {
+                    string innerText = match.Groups[1].Value;
+                    return string.IsNullOrWhiteSpace(innerText) ? string.Empty : $"{innerText}";
+                });
+
+            // replace *** with ** (runs after <p> conversion in case inner text already had *)
+            message = Regex.Replace(message, @"\*{3,}", "**");
+
             // replace *** with **
-            message = Regex.Replace(message, @"\*{3}", "**");
+            //message = Regex.Replace(message, @"\*{3}", "**");
+
+            message = Regex.Replace(message, @"(\r?\n){3,}", Environment.NewLine + Environment.NewLine);
 
             // TODO: add regexes as needed, could also most likely allow custom regexes (from globalSettings, passed in params)
 

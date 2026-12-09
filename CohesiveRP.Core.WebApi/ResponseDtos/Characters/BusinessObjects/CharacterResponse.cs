@@ -49,5 +49,9 @@ namespace CohesiveRP.Core.WebApi.ResponseDtos.Characters.BusinessObjects
 
         [JsonPropertyName("conciseDescription")]
         public string ConciseDescription { get; set; }
+
+        // Another character links to this one. Only the characters list fills it, other responses leave it false.
+        [JsonPropertyName("hasLinkedParent")]
+        public bool HasLinkedParent { get; set; }
     }
 }

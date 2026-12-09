@@ -21,6 +21,12 @@ Outfit folders mirror `ClothingStateOfDress`; expression folders mirror `MappedF
 - `GetFullPersonaNameFromContext` / `GetFullCharacterNameFromContext`: the display name used for the `{{user}}` / `{{char}}` macros. Priority: the chat's `CharacterSheetInstance` full name (first + last), falling back to the blueprint sheet when the instance is a dummy, then to the `Character`/`Persona` name. A character's name may therefore *evolve* inside one chat (e.g. last name discovered during the story) without touching the blueprint.
 - `ComposeCharacterFullName`: first + last name formatting.
 
+## `CharacterLinksUtils`
+- A character lists the characters linked to it (`LinkedCharacterIds`, its "sub" characters); the characters listing it are its parents, derived and never stored. Pure functions, ids compared ignoring the case.
+- `ExpandLinkedCharacterIds(mainId, characters)`: the main character, then its linked characters, then theirs (breadth-first). Each character appears once (cycles and mutual links are fine), unknown ids are skipped. Used when a chat is created; existing chats keep their characters.
+- `GetCharacterIdsWithParent(characters)`: ids that another character links to, in one pass (the characters list uses it for `hasLinkedParent`).
+- `GetParentCharacterIds(id, characters)` and `NormalizeLinkedCharacterIds(id, requested, characters)` (drops unknown ids, duplicates and the character itself, keeps the order).
+
 ## `CharacterAvatarsUtils`
 - `GetCharacterSourceAvatars(character, outfit)` / `GetCharacterExpressionAvatars(character, outfit)`: list images (`png/jpg/jpeg`) with their seed (parsed from the file name by `Common/Utils/AvatarUtils`) for the Illustration tab of the UI. Unknown `Unknown` outfit is treated as clothed; folders that do not parse to a `MappedFacialExpression` are ignored.
 - `DeleteCharacterAvatar(name, fileName)`: deletes every file of that name under the character folder.

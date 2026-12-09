@@ -20,13 +20,15 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
         private readonly ICharacterSheetsDal characterSheetsDal;
         private readonly IChatsDal chatsDal;
         private readonly ICharacterCardRefinementDal characterCardRefinementDal;
+        private readonly ILorebooksDal lorebooksDal;
 
-        public CharactersDal(JsonSerializerOptions jsonSerializerOptions, IDbContextFactory<StorageDbContext> contextFactory, ICharacterSheetsDal characterSheetsDal, IChatsDal chatsDal, ICharacterCardRefinementDal characterCardRefinementDal) : base(jsonSerializerOptions)
+        public CharactersDal(JsonSerializerOptions jsonSerializerOptions, IDbContextFactory<StorageDbContext> contextFactory, ICharacterSheetsDal characterSheetsDal, IChatsDal chatsDal, ICharacterCardRefinementDal characterCardRefinementDal, ILorebooksDal lorebooksDal) : base(jsonSerializerOptions)
         {
             this.contextFactory = contextFactory;
             this.characterSheetsDal = characterSheetsDal;
             this.chatsDal = chatsDal;
             this.characterCardRefinementDal = characterCardRefinementDal;
+            this.lorebooksDal = lorebooksDal;
 
             using var dbContext = contextFactory.CreateDbContext();
             dbContext.Database.EnsureCreated();
@@ -134,6 +136,10 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                 character.Personality = characterDbModel.Personality;
 
                 EntityEntry<CharacterDbModel> result = dbContext.Characters.Update(character);
+
+                // Update() flags every column: the links have their own writer (SetLinkedCharacterIdsAsync), a whole-row update must never write them back
+                dbContext.Entry(character).Property(p => p.LinkedCharacterIds).IsModified = false;
+
                 if (result.State != EntityState.Modified)
                 {
                     LoggingManager.LogToFile("b3cd56a6-f7b7-4bd5-be9f-a30748fec1d8", $"Error when updating a Character. State was [{result.State}]. Result: [{JsonCommonSerializer.SerializeToString(result)}]. dbModel: [{JsonCommonSerializer.SerializeToString(characterDbModel)}].");
@@ -145,6 +151,32 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             } catch (Exception ex)
             {
                 LoggingManager.LogToFile("1bdebfc9-b832-49ea-be6d-eff2027d83e6", $"Error when querying pending queries on table Characters.", ex);
+                return false;
+            }
+        }
+
+        public async Task<bool> SetLinkedCharacterIdsAsync(string characterId, List<string> linkedCharacterIds)
+        {
+            try
+            {
+                using var dbContext = await contextFactory.CreateDbContextAsync();
+                var character = dbContext.Characters.FirstOrDefault(w => w.CharacterId == characterId);
+
+                if (character == null)
+                {
+                    LoggingManager.LogToFile("5b0f7f4e-7a53-4c3b-9d3e-0e5f6a1c2b11", $"Character [{characterId}] to link wasn't found in storage.");
+                    return false;
+                }
+
+                // Only this column is written, so this can't overwrite a concurrent whole-row update
+                character.LinkedCharacterIds = [.. linkedCharacterIds ?? []];
+                dbContext.Entry(character).Property(p => p.LinkedCharacterIds).IsModified = true;
+
+                await dbContext.SaveChangesAsync();
+                return true;
+            } catch (Exception ex)
+            {
+                LoggingManager.LogToFile("c8d1b0a2-39b7-4f0e-8a64-2f7d9e3a4c52", $"Error when updating the linked characters on table Characters.", ex);
                 return false;
             }
         }
@@ -197,7 +229,30 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                     await characterCardRefinementDal.DeleteCharacterCardRefinementQueryAsync(characterCardRefinementToClean.CharacterCardRefinementQueryId);
                 }
 
+                // Unlink this character from the characters that were linking to it.
+                // The deleted character is excluded from the query: it is already tracked (Remove above) and loading a second instance of the same key would throw.
+                var charactersToUnlink = dbContext.Characters
+                    .Where(w => w.CharacterId != character.CharacterId)
+                    .ToList()
+                    .Where(w => w.LinkedCharacterIds != null && w.LinkedCharacterIds.Contains(character.CharacterId))
+                    .ToList();
+
+                foreach (var characterToUnlink in charactersToUnlink)
+                {
+                    // A new list instance is required: EF compares the JSON column by reference
+                    characterToUnlink.LinkedCharacterIds = [.. characterToUnlink.LinkedCharacterIds.Where(w => w != character.CharacterId)];
+                    dbContext.Entry(characterToUnlink).Property(p => p.LinkedCharacterIds).IsModified = true;
+                }
+
                 await dbContext.SaveChangesAsync();
+
+                // The lorebooks owned by this character go with it. Done once the character is gone, so a failure can't leave a character without its lorebooks.
+                var lorebooksToDelete = await lorebooksDal.GetLorebooksByFuncAsync(f => f.OwnerCharacterId == character.CharacterId);
+                foreach (var lorebookToDelete in lorebooksToDelete ?? [])
+                {
+                    await lorebooksDal.DeleteLorebookAsync(lorebookToDelete);
+                }
+
                 return true;
             } catch (Exception ex)
             {

@@ -17,7 +17,7 @@ The frontend (`CohesiveRP.UI.WebFrontend`) calls these routes; the heavy lifting
 |---|---|---|
 | `Messages/` | AddNewMessage, SwipeMessage, DeleteSpecificMessageById, PatchSpecificMessageById, GetSpecificMessageById, GetAllHotMessages, GetPromptByChatId | The turn engine, detailed below. |
 | `Chats/` | CreateNewChat, UpdateChat, DeleteSpecificChat, GetSpecificChat, GetAllSelectableChats, GetCharactersByChatId | |
-| `Characters/` | GetAll/GetById/Update/Delete, ImportNewCharacter, ImportCharacterCard, ExportCharacterCard, DeleteCharacterAvatar | Import/export use `Core/CharacterCards` + `DtoConverters`. |
+| `Characters/` | GetAll/GetById/Update/Delete, Get/UpdateCharacterLinks (`api/characters/{id}/linkedcharacters`), ImportNewCharacter, ImportCharacterCard, ExportCharacterCard, DeleteCharacterAvatar | Import/export use `Core/CharacterCards` + `DtoConverters`. Only GetAll fills `hasLinkedParent` (computed over all characters). |
 | `Characters/CharacterSheets/` | Get/Add/Update/RegenerateCharacterSheet | Blueprint sheet of a character or persona. |
 | `Characters/CharacterSheetInstances/` | Get/UpdateCharacterSheetInstance | The chat-specific living copy. |
 | `Personas/`, `Lorebooks/` | CRUD + avatar import; lorebook import | Lorebook import via `Core/Lorebooks`. |
@@ -38,7 +38,7 @@ The frontend (`CohesiveRP.UI.WebFrontend`) calls these routes; the heavy lifting
 - **GetPromptByChatId**: builds the real prompt of a tag via `PromptContextBuilder` and renders it as text for the UI debug/preview, without calling any LLM.
 
 ## Other flows worth knowing
-- **CreateNewChat**: requires a default persona; pre-links the lorebooks inherent to the character; copies the character avatar as the chat avatar; inserts the character's first message(s).
+- **CreateNewChat**: requires a default persona; the chat starts with the main character, its linked characters and theirs (`CharacterLinksUtils.ExpandLinkedCharacterIds`, main first); pre-links the lorebooks inherent to all of them; copies the character avatar as the chat avatar; inserts the character's first message(s).
 - **UpdateChat**: validates that characters/lorebooks exist, at least one character, handles persona switch (rewrites the stored messages' persona name placeholders).
 - **DeleteSpecificChat**: cascades through background queries, interactive inputs, illustration queries, scene tracker, summaries, hot+cold messages, lorebook instances, sheet instances, the chat row, then on-disk chat files. When you add a new per-chat table (e.g. a new chat-addition artifact), add it here too, otherwise rows leak.
 - **ImportNewCharacter / ImportCharacterCard / ExportCharacterCard**: card <-> `Character` + `CharacterSheet` + embedded lorebook; creates the avatar asset tree.

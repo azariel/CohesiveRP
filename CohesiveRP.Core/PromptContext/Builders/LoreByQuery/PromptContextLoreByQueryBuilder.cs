@@ -51,7 +51,8 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
 
             if (loreByQueryContent.Count <= 0)
             {
-                str.Append($"Infer the lore from the roleplay context.");
+                return (string.Empty, new ShareableContextLink{ LinkedBuilder = this });
+                //str.Append($"Infer the lore from the roleplay context.");
             }
 
             return ($"<lore>{Environment.NewLine}Relevant lore in recent story context{Environment.NewLine}{str.ToString().InjectMacros(personaLinkedToChat?.Name, charactersLinkedToChat?.FirstOrDefault()?.Name)}{Environment.NewLine}</lore>{Environment.NewLine}{Environment.NewLine}", new ShareableContextLink{ LinkedBuilder = this });

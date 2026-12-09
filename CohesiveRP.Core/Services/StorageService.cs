@@ -169,6 +169,7 @@ namespace CohesiveRP.Core.Services
         public async Task<CharacterDbModel> GetCharacterByIdAsync(string characterId) => await charactersDal.GetCharacterByIdAsync(characterId);
         public async Task<CharacterDbModel> AddCharacterAsync(AddCharacterQueryModel queryModel) => await charactersDal.AddCharacterAsync(queryModel);
         public async Task<bool> UpdateCharacterAsync(CharacterDbModel characterDbModel) => await charactersDal.UpdateCharacterAsync(characterDbModel);
+        public async Task<bool> SetLinkedCharacterIdsAsync(string characterId, List<string> linkedCharacterIds) => await charactersDal.SetLinkedCharacterIdsAsync(characterId, linkedCharacterIds);
         public async Task<bool> DeleteCharacterAsync(CharacterDbModel characterDbModel) => await charactersDal.DeleteCharacterAsync(characterDbModel);
 
         // Pathfinder.CharacterSheets

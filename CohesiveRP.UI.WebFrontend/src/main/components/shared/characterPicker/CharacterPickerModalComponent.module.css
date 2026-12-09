@@ -1,0 +1,109 @@
+.character {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-width: 0;
+}
+
+.avatar {
+  width: 3.2em;
+  aspect-ratio: 1 / 1.3;
+  flex-shrink: 0;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0a0a16;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  min-width: 0;
+}
+
+.name {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.95em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #dcdcf0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+
+.tag {
+  padding: 0 0.5em;
+  font-size: 0.62em;
+  letter-spacing: 0.04em;
+  font-family: 'Cinzel', Georgia, serif;
+  color: #18b9d2;
+  background: rgba(24, 185, 210, 0.08);
+  border: 1px solid rgba(24, 185, 210, 0.22);
+  border-radius: 999px;
+}
+
+.snippet {
+  font-size: 0.78em;
+  line-height: 1.35;
+  color: rgba(150, 150, 195, 0.75);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.75em;
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 0.03em;
+  color: rgba(150, 150, 195, 0.85);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle input {
+  accent-color: #18b9d2;
+  cursor: pointer;
+}
+
+.tagsInput {
+  flex: 1;
+  min-width: 9em;
+  box-sizing: border-box;
+  background: rgba(5, 5, 16, 0.75);
+  color: #dcdcf0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+  padding: 0.3em 0.6em;
+  font-size: 0.8em;
+  font-family: "Georgia", serif;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.tagsInput:focus {
+  border-color: rgba(24, 185, 210, 0.5);
+}
+
+.tagsInput::placeholder {
+  color: rgba(110, 110, 155, 0.5);
+}

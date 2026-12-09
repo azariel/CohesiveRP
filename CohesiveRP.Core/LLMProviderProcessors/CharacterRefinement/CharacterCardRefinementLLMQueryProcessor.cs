@@ -121,9 +121,7 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
                 return CharacterCardRefinementResult.Completed;
             }
 
-            // The concise description is injected as a bare line: the name comes from the card, not from the LLM
-            string value = taskTag == CharacterCardRefinementTaskTag.ConciseDescription ? $"{character.Name}: {output}" : output;
-            if (!CharacterCardRefinementFields.TrySetText(character, query, taskTag, value) || !await storageService.UpdateCharacterAsync(character))
+            if (!CharacterCardRefinementFields.TrySetText(character, query, taskTag, output) || !await storageService.UpdateCharacterAsync(character))
             {
                 LoggingManager.LogToFile("7ab03d68-e1f5-42c9-9b84-c6d0a2e57f13", $"Character [{query.CharacterId}]: couldn't store the refined [{taskTag}].");
                 return CharacterCardRefinementResult.Failed;
@@ -133,7 +131,7 @@ namespace CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement
         }
 
         /// <summary>
-        /// Keeps the first sentence only, without the character name (it is added when saving).
+        /// Keeps the first sentence only, without the character name (the relevant characters builder adds it).
         /// </summary>
         private static string NormalizeConciseDescription(string output, string characterName)
         {

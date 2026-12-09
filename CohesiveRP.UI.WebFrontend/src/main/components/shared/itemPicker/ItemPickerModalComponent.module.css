@@ -1,0 +1,208 @@
+.searchRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0.7em 1em 0.3em;
+  flex-shrink: 0;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 1.6em;
+  color: rgba(110, 110, 165, 0.6);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(5, 5, 16, 0.75);
+  color: #dcdcf0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 0.5em 0.8em 0.5em 2.2em;
+  font-size: 0.9em;
+  font-family: "Georgia", serif;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.searchInput:focus {
+  border-color: rgba(24, 185, 210, 0.5);
+  box-shadow: 0 0 0 3px rgba(24, 185, 210, 0.08);
+}
+
+.searchInput::placeholder {
+  color: rgba(110, 110, 155, 0.5);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em 1em;
+  padding: 0.3em 1em;
+  flex-shrink: 0;
+}
+
+.resultsBar {
+  align-self: flex-end;
+  padding: 0.1em 1em 0.3em;
+  font-size: 0.63em;
+  letter-spacing: 0.05em;
+  font-family: 'Cinzel', Georgia, serif;
+  color: rgba(130, 130, 180, 0.5);
+  flex-shrink: 0;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  padding: 0.2em 1em 0.6em;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.45em 0.7em 0.45em 0.45em;
+  cursor: pointer;
+  background: linear-gradient(160deg, #141428 0%, #101020 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 9px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.row:hover,
+.row:focus-visible {
+  border-color: rgba(24, 185, 210, 0.32);
+  box-shadow: 0 2px 14px rgba(24, 125, 143, 0.22);
+}
+
+.rowSelected {
+  border-color: rgba(24, 185, 210, 0.55);
+  background: linear-gradient(160deg, #15233a 0%, #101a2c 100%);
+  box-shadow: 0 0 12px rgba(24, 185, 210, 0.16);
+}
+
+.rowDisabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.rowContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.check {
+  position: relative;
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+  background: rgba(5, 5, 16, 0.75);
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.checkOn {
+  background: rgba(24, 185, 210, 0.15);
+  border-color: rgba(24, 185, 210, 0.65);
+  box-shadow: 0 0 6px rgba(24, 185, 210, 0.25);
+}
+
+.checkOn::after {
+  content: '';
+  position: absolute;
+  left: 0.33em;
+  top: 0.08em;
+  width: 0.28em;
+  height: 0.55em;
+  border-right: 2px solid #18b9d2;
+  border-bottom: 2px solid #18b9d2;
+  transform: rotate(45deg);
+}
+
+.spinner {
+  margin: auto;
+  width: 2.5em;
+  height: 2.5em;
+  color: #33aee7;
+  animation: spin 1s linear infinite;
+}
+
+.emptyState {
+  margin: auto;
+  padding: 2em 1em;
+  text-align: center;
+  font-size: 0.82em;
+  letter-spacing: 0.06em;
+  font-family: 'Cinzel', Georgia, serif;
+  color: rgba(130, 130, 180, 0.45);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+.selectedCount {
+  font-size: 0.7em;
+  letter-spacing: 0.05em;
+  font-family: 'Cinzel', Georgia, serif;
+  color: rgba(150, 150, 195, 0.7);
+}
+
+.footerActions {
+  display: flex;
+  gap: 0.5em;
+}
+
+.secondaryBtn,
+.primaryBtn {
+  padding: 0.35em 0.9em;
+  border-radius: 7px;
+  font-size: 0.8em;
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.secondaryBtn {
+  background: rgba(5, 5, 16, 0.6);
+  color: rgba(130, 130, 180, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.secondaryBtn:hover {
+  color: #dcdcf0;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.primaryBtn {
+  background: rgba(24, 185, 210, 0.15);
+  color: #18b9d2;
+  border: 1px solid rgba(24, 185, 210, 0.5);
+}
+
+.primaryBtn:hover {
+  background: rgba(24, 185, 210, 0.25);
+  border-color: rgba(24, 185, 210, 0.8);
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

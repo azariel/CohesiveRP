@@ -18,12 +18,13 @@ import { FormatDateTimeToMinutes } from "../../../../../utils/DateUtils";
 import type { SharedContextChatType } from "../../../../../store/SharedContextChatType";
 import type { SharedContextType } from "../../../../../store/SharedContextType";
 import CharacterSheetComponent from "../characterSheets/CharacterSheetComponent";
+import CharacterLinksComponent from "../characterLinks/CharacterLinksComponent";
 import IllustrationComponent from "./illustration/IllustrationComponent";
 import type { IllustrationOutfitEntry } from "./illustration/IllustrationComponent";
 import type { CharacterCardRefinementResponse } from "../../../../../ResponsesDto/characterCardRefinements/CharacterCardRefinementResponse";
 import type { CharacterCardRefinementsResponseDto } from "../../../../../ResponsesDto/characterCardRefinements/CharacterCardRefinementsResponseDto";
 
-type DetailsTab = "info" | "sheet" | "illustration";
+type DetailsTab = "info" | "links" | "sheet" | "illustration";
 
 const REFINEMENTS_POLL_INTERVAL_MS = 10000;
 
@@ -455,6 +456,12 @@ export default function CharacterDetailsComponent() {
                   Info
                 </button>
                 <button
+                  className={`${styles.tabButton} ${activeTab === "links" ? styles.tabButtonActive : ""}`}
+                  onClick={() => setActiveTab("links")}
+                >
+                  Links
+                </button>
+                <button
                   className={`${styles.tabButton} ${activeTab === "sheet" ? styles.tabButtonActive : ""}`}
                   onClick={() => setActiveTab("sheet")}
                 >
@@ -600,6 +607,10 @@ export default function CharacterDetailsComponent() {
                       <textarea className={styles.characterCreatorNotes} value={creatorNotes} onChange={(e) => setCreatorNotes(e.target.value)} />
                     </div>
                   </>
+                )}
+
+                {activeTab === "links" && (
+                  <CharacterLinksComponent key={activeModule.selectedCharacterId} characterId={activeModule.selectedCharacterId} />
                 )}
 
                 {activeTab === "sheet" && (

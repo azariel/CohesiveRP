@@ -199,6 +199,7 @@ public class ImportNewCharacterWorkflow : IImportNewCharacterWorkflow
         if (characterCardCCv3?.Data?.CharacterBook != null)
         {
             LorebookDbModel lorebookDbModel = lorebookDtoConverter.Convert(characterCardCCv3.Data.CharacterBook);
+            lorebookDbModel.OwnerCharacterId = importCharacterResult.CharacterId;// Owned by the character: deleted with it
             LorebookDbModel resultLoreBook = await storageService.AddLorebookAsync(lorebookDbModel);
 
             // Link that lorebook to the character inherent lorebooks (the lorebooks that will be tethered to this character automatically upon new chat)

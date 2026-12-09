@@ -28,6 +28,9 @@
 │   │   │   │   │   │   │   └── IllustrationComponent.tsx
 │   │   │   │   │   │   ├── CharacterDetailsComponent.module.css
 │   │   │   │   │   │   └── CharacterDetailsComponent.tsx
+│   │   │   │   │   ├── characterLinks/
+│   │   │   │   │   │   ├── CharacterLinksComponent.module.css
+│   │   │   │   │   │   └── CharacterLinksComponent.tsx
 │   │   │   │   │   └── characterSheets/
 │   │   │   │   │       ├── shared/
 │   │   │   │   │       │   ├── CharacterSheetForm.module.css
@@ -95,9 +98,27 @@
 │   │   │   │   │   ├── SettingsComponent.module.css
 │   │   │   │   │   └── SettingsComponent.tsx
 │   │   │   │   └── CLAUDE.md
+│   │   │   ├── shared/
+│   │   │   │   ├── characterChip/
+│   │   │   │   │   ├── CharacterChipComponent.module.css
+│   │   │   │   │   └── CharacterChipComponent.tsx
+│   │   │   │   ├── characterPicker/
+│   │   │   │   │   ├── CharacterPickerModalComponent.module.css
+│   │   │   │   │   └── CharacterPickerModalComponent.tsx
+│   │   │   │   ├── itemPicker/
+│   │   │   │   │   ├── ItemPickerModalComponent.module.css
+│   │   │   │   │   └── ItemPickerModalComponent.tsx
+│   │   │   │   ├── modal/
+│   │   │   │   │   ├── ModalComponent.module.css
+│   │   │   │   │   └── ModalComponent.tsx
+│   │   │   │   └── pagination/
+│   │   │   │       ├── PaginationBarComponent.module.css
+│   │   │   │       ├── PaginationBarComponent.tsx
+│   │   │   │       └── usePagination.ts
 │   │   │   └── CLAUDE.md
 │   │   ├── hooks/
 │   │   │   ├── useBackgroundQueriesPoller.ts
+│   │   │   ├── useCharactersList.ts
 │   │   │   └── useGreetingSelector.ts
 │   │   └── Constants.ts
 │   ├── RequestDto/
@@ -123,6 +144,7 @@
 │   │   │   │   ├── CharacterSheetResponseDto.ts
 │   │   │   │   └── CharacterStatusEffect.ts
 │   │   │   ├── AvatarPath.ts
+│   │   │   ├── CharacterLinksResponseDto.ts
 │   │   │   ├── CharacterResponse.ts
 │   │   │   ├── CharacterResponseDto.ts
 │   │   │   ├── CharactersResponseDto.ts
@@ -192,6 +214,7 @@
 │   │   │   │   └── HttpResponseUtils.ts
 │   │   │   └── HttpRequestHelper.ts
 │   │   ├── avatarUtils.tsx
+│   │   ├── characterUtils.ts
 │   │   ├── CLAUDE.md
 │   │   ├── DateUtils.ts
 │   │   ├── fontSizeUtils.tsx

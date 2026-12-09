@@ -93,7 +93,8 @@ Images are not served by the API: Core writes them into this project's `public/`
 | `src/main/components/header` | Module switcher | `.../header/CLAUDE.md` |
 | `src/main/components/main` | Center router + side avatar columns | `.../main/CLAUDE.md` |
 | `src/main/components/modules` | Every screen ("module"), by feature | `.../modules/CLAUDE.md` (most detailed) |
-| `src/main/hooks/useBackgroundQueriesPoller.ts`, `src/main/Constants.ts` | Chat progress polling; the temp AI message id | see modules/chat docs |
+| `src/main/components/shared` | Modal, pagination, generic item picker, character picker | `src/main/components/CLAUDE.md` |
+| `src/main/hooks/useBackgroundQueriesPoller.ts`, `src/main/hooks/useCharactersList.ts`, `src/main/Constants.ts` | Chat progress polling; the temp AI message id; the characters list fetch | see modules/chat docs |
 | `src/RequestDto`, `src/ResponsesDto` | Hand-written mirrors of the backend DTOs (`code` + payload; errors carry `message`) | keep in sync with `CohesiveRP.Core.WebApi` `RequestDtos`/`ResponseDtos` |
 
 ## Cross-cutting rules

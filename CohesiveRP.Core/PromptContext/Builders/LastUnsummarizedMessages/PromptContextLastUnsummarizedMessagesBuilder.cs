@@ -56,7 +56,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
             }
 
             output = output.TrimEnd(Environment.NewLine.ToCharArray());
-            output += $"{Environment.NewLine}</last_messages>{Environment.NewLine}{Environment.NewLine}";
+            output += $"{Environment.NewLine}</last_messages>{Environment.NewLine}";
             return (output.InjectMacros(personaLinkedToChat?.Name, charactersLinkedToChat?.FirstOrDefault()?.Name), new ShareableContextLink
             {
                 LinkedBuilder = this,

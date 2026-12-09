@@ -47,6 +47,7 @@ namespace CohesiveRP.Core.WebApi.Workflows.Chats
 
             string chatName = "New chat";
 
+            List<string> characterIds = [requestDto.CharacterId];
             requestDto.LorebookIds ??= [];
             if (!string.IsNullOrWhiteSpace(requestDto.CharacterId))
             {
@@ -56,8 +57,18 @@ namespace CohesiveRP.Core.WebApi.Workflows.Chats
                 {
                     chatName = character.Name;
 
-                    if (character.InherentLorebookIds != null && character.InherentLorebookIds.Count > 0)
-                        requestDto.LorebookIds.AddRange(character.InherentLorebookIds);
+                    // The chat starts with the main character, its linked characters and theirs, and uses the lorebooks of all of them
+                    var allCharacters = await storageService.GetCharactersAsync() ?? [];
+                    characterIds = CharacterLinksUtils.ExpandLinkedCharacterIds(requestDto.CharacterId, allCharacters);
+
+                    foreach (string characterIdInChat in characterIds)
+                    {
+                        var characterInChat = allCharacters.FirstOrDefault(f => f.CharacterId == characterIdInChat);
+                        if (characterInChat?.InherentLorebookIds != null && characterInChat.InherentLorebookIds.Count > 0)
+                            requestDto.LorebookIds.AddRange(characterInChat.InherentLorebookIds);
+                    }
+
+                    requestDto.LorebookIds = [.. requestDto.LorebookIds.Distinct()];
                 }
             }
 
@@ -66,7 +77,7 @@ namespace CohesiveRP.Core.WebApi.Workflows.Chats
                 Name = chatName,
                 SelectedChatCompletionPresets = null,
                 PersonaId = defaultPersona.PersonaId,
-                CharacterIds = [requestDto.CharacterId],
+                CharacterIds = characterIds,
                 LorebookIds = requestDto.LorebookIds,
             };
 
@@ -139,10 +150,14 @@ namespace CohesiveRP.Core.WebApi.Workflows.Chats
                     await AddFirstChatMessageStandardChat(newlyCreatedChat.ChatId, character);
                 } else
                 {
-                    var characters = await storageService.GetCharactersAsync();
-                    characters = characters?.Where(w => characters.Any(a => a.CharacterId == w.CharacterId)).ToArray();
+                    // In the order of the chat: its first character is the main one
+                    var allCharacters = await storageService.GetCharactersAsync() ?? [];
+                    var characters = newlyCreatedChat.CharacterIds
+                        .Select(characterId => allCharacters.FirstOrDefault(f => f.CharacterId == characterId))
+                        .Where(w => w != null)
+                        .ToArray();
 
-                    if (characters != null && characters.Length > 0)
+                    if (characters.Length > 0)
                         tiedCharacters.AddRange(characters);
 
                     await AddFirstChatMessageGroupChat(newlyCreatedChat.ChatId, characters);

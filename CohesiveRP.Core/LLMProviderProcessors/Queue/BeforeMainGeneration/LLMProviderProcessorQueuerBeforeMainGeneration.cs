@@ -22,7 +22,7 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Queue.AfterPostGeneration
 
             GlobalSettingsDbModel config = await storageService.GetGlobalSettingsAsync();
 
-            operationResult &= await AddRelevantSummariesBackgroundQueryAsync(chat, config);
+            //operationResult &= await AddRelevantSummariesBackgroundQueryAsync(chat, config);
 
             // Only generate a request for a sceneTracker once we have a decent amount of messages in the conversation/story. Otherwise, the model may get confused and blabber something irrelevant or that will induce corruption
             HotMessagesDbModel hotMessagesDbModel = await storageService.GetAllHotMessagesAsync(chat.ChatId);

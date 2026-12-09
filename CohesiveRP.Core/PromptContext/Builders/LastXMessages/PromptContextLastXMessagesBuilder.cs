@@ -66,12 +66,12 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
 
             foreach (IMessageDbModel message in selectedMessages)
             {
-                string value = $"{promptContextFormatElement.Options?.Format?.Replace("{{item_description}}", $"{message.SourceType}:{Environment.NewLine}<message>{message.Content}</message>")}";
+                string value = $"{promptContextFormatElement.Options?.Format?.Replace("{{item_description}}", $"{message.SourceType}:{Environment.NewLine}<message>{message.Content}</message>{Environment.NewLine}")}";
                 output += value;
             }
 
             output = output.Trim().TrimEnd(Environment.NewLine.ToCharArray());
-            output += $"{Environment.NewLine}</last_messages>{Environment.NewLine}{Environment.NewLine}";
+            output += $"{Environment.NewLine}</last_messages>{Environment.NewLine}";
             return (output.InjectMacros(personaLinkedToChat?.Name, charactersLinkedToChat?.FirstOrDefault()?.Name),
                     new ShareableContextLink
                     {

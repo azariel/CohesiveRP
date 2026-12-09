@@ -17,6 +17,8 @@ namespace CohesiveRP.Storage.WebApi.Controllers
         private IGetCharacterByIdWorkflow getCharacterByIdWorkflow;
         private IImportNewCharacterWorkflow importNewCharacterWorkflow;
         private IUpdateCharacterWorkflow updateCharacterWorkflow;
+        private IGetCharacterLinksWorkflow getCharacterLinksWorkflow;
+        private IUpdateCharacterLinksWorkflow updateCharacterLinksWorkflow;
         private IDeleteCharacterWorkflow deleteCharacterWorkflow;
         private IGetCharacterSheetWorkflow getCharacterSheetWorkflow;
         private IAddCharacterSheetWorkflow addCharacterSheetWorkflow;
@@ -32,6 +34,8 @@ namespace CohesiveRP.Storage.WebApi.Controllers
             IGetAllCharactersWorkflow getAllCharactersWorkflow,
             IGetCharacterByIdWorkflow getCharacterByIdWorkflow,
             IUpdateCharacterWorkflow updateCharacterWorkflow,
+            IGetCharacterLinksWorkflow getCharacterLinksWorkflow,
+            IUpdateCharacterLinksWorkflow updateCharacterLinksWorkflow,
             IDeleteCharacterWorkflow deleteCharacterWorkflow,
             IImportNewCharacterWorkflow importNewCharacterWorkflow,
             IGetCharacterSheetWorkflow getCharacterSheetWorkflow,
@@ -47,6 +51,8 @@ namespace CohesiveRP.Storage.WebApi.Controllers
             this.getCharacterByIdWorkflow = getCharacterByIdWorkflow;
             this.importNewCharacterWorkflow = importNewCharacterWorkflow;
             this.updateCharacterWorkflow = updateCharacterWorkflow;
+            this.getCharacterLinksWorkflow = getCharacterLinksWorkflow;
+            this.updateCharacterLinksWorkflow = updateCharacterLinksWorkflow;
             this.deleteCharacterWorkflow = deleteCharacterWorkflow;
             this.getCharacterSheetWorkflow = getCharacterSheetWorkflow;
             this.addCharacterSheetWorkflow = addCharacterSheetWorkflow;
@@ -80,6 +86,20 @@ namespace CohesiveRP.Storage.WebApi.Controllers
         public async Task<IActionResult> UpdateCharacter(UpdateCharacterRequestDto requestDto)
         {
             return new JsonResult(await updateCharacterWorkflow.UpdateCharacterAsync(requestDto));
+        }
+
+        [HttpGet]
+        [Route("{characterId}/linkedcharacters")]
+        public async Task<IActionResult> GetCharacterLinks(string characterId)
+        {
+            return new JsonResult(await getCharacterLinksWorkflow.GetCharacterLinksAsync(characterId));
+        }
+
+        [HttpPut]
+        [Route("{characterId}/linkedcharacters")]
+        public async Task<IActionResult> UpdateCharacterLinks(string characterId, UpdateCharacterLinksRequestDto requestDto)
+        {
+            return new JsonResult(await updateCharacterLinksWorkflow.UpdateCharacterLinksAsync(characterId, requestDto));
         }
 
         [HttpDelete]

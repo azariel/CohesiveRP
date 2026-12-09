@@ -2,7 +2,7 @@ import styles from "./ChatDetailsComponent.module.css";
 import { useRef, useEffect, useState } from "react";
 import { AiOutlineDisconnect } from "react-icons/ai";
 import { ImSpinner2 } from "react-icons/im";
-import { MdCheck, MdKeyboardArrowDown, MdKeyboardArrowUp } from "react-icons/md";
+import { MdCheck, MdKeyboardArrowDown, MdKeyboardArrowUp, MdStar, MdStarBorder } from "react-icons/md";
 
 import { deleteFromServerApiAsync, getFromServerApiAsync, putToServerApiAsync } from "../../../../../utils/http/HttpRequestHelper";
 import type { ServerApiExceptionResponseDto } from "../../../../../ResponsesDto/Exceptions/ServerApiExceptionResponseDto";
@@ -17,8 +17,9 @@ import type { Lorebook } from "../../../../../ResponsesDto/lorebooks/BusinessObj
 import type { LorebooksResponseDto } from "../../../../../ResponsesDto/lorebooks/LorebooksResponseDto";
 import type { Persona } from "../../../../../ResponsesDto/personas/BusinessObjects/Persona";
 import type { PersonasResponseDto } from "../../../../../ResponsesDto/personas/PersonasResponseDto";
-import type { CharactersResponseDto } from "../../../../../ResponsesDto/characters/CharactersResponseDto";
-import type { CharacterResponse } from "../../../../../ResponsesDto/characters/CharacterResponse";
+import { useCharactersList } from "../../../../hooks/useCharactersList";
+import CharacterPickerModalComponent from "../../../shared/characterPicker/CharacterPickerModalComponent";
+import CharacterChipComponent from "../../../shared/characterChip/CharacterChipComponent";
 
 export default function ChatDetailsComponent() {
   const { activeModule } = sharedContext<SharedContextChatType>();
@@ -34,11 +35,9 @@ export default function ChatDetailsComponent() {
   const [operationError, setOperationError] = useState(false);
 
   // character state
-  const [availableCharacters, setAvailableCharacters] = useState<CharacterResponse[]>([]);
+  const { characters: availableCharacters, isLoading: isLoadingCharacters } = useCharactersList();
   const [selectedCharacterIds, setSelectedCharacterIds] = useState<string[]>([]);
-  const [isCharacterDropdownOpen, setIsCharacterDropdownOpen] = useState(false);
-  const [isLoadingCharacters, setIsLoadingCharacters] = useState(false);
-  const characterDropdownRef = useRef<HTMLDivElement>(null);
+  const [isCharacterPickerOpen, setIsCharacterPickerOpen] = useState(false);
 
   // lorebook state
   const [availableLorebooks, setAvailableLorebooks] = useState<Lorebook[]>([]);
@@ -60,7 +59,6 @@ export default function ChatDetailsComponent() {
     didComponentMountAlready.current = true;
 
     fetchChatDetails();
-    fetchCharacters();
     fetchLorebooks();
     fetchPersonas();
   }, []);
@@ -68,8 +66,6 @@ export default function ChatDetailsComponent() {
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (characterDropdownRef.current && !characterDropdownRef.current.contains(e.target as Node))
-        setIsCharacterDropdownOpen(false);
       if (lorebookDropdownRef.current && !lorebookDropdownRef.current.contains(e.target as Node))
         setIsLorebookDropdownOpen(false);
       if (personaDropdownRef.current && !personaDropdownRef.current.contains(e.target as Node))
@@ -118,25 +114,6 @@ export default function ChatDetailsComponent() {
     }
   };
 
-  const fetchCharacters = async () => {
-    try {
-      setIsLoadingCharacters(true);
-      const response: CharactersResponseDto | null = await getFromServerApiAsync<CharactersResponseDto>(`api/characters`);
-
-      const serverApiException = response as ServerApiExceptionResponseDto | null;
-      if (!response || response.code != 200 || serverApiException?.message) {
-        console.error(`Failed to fetch available characters. [${JSON.stringify(serverApiException)}]`);
-        return;
-      }
-
-      setAvailableCharacters(response.characters ?? []);
-    } catch (error) {
-      console.error("Fetch available characters error:", error);
-    } finally {
-      setIsLoadingCharacters(false);
-    }
-  };
-
   const fetchLorebooks = async () => {
     try {
       setIsLoadingLorebooks(true);
@@ -175,12 +152,13 @@ export default function ChatDetailsComponent() {
     }
   };
 
-  const toggleCharacterSelection = (characterId: string) => {
-    setSelectedCharacterIds(prev =>
-      prev.includes(characterId)
-        ? prev.filter(id => id !== characterId)
-        : [...prev, characterId]
-    );
+  const removeCharacter = (characterId: string) => {
+    setSelectedCharacterIds(prev => prev.filter(id => id !== characterId));
+  };
+
+  // The first character of the chat is its main character
+  const makeMainCharacter = (characterId: string) => {
+    setSelectedCharacterIds(prev => [characterId, ...prev.filter(id => id !== characterId)]);
   };
 
   const toggleLorebookSelection = (lorebookId: string) => {
@@ -196,8 +174,11 @@ export default function ChatDetailsComponent() {
     setIsPersonaDropdownOpen(false);
   };
 
+  // The backend refuses a chat without any character
+  const hasCharacter = selectedCharacterIds.length > 0;
+
   const handleSave = async () => {
-    if (!activeModule?.chatId || isSaving)
+    if (!activeModule?.chatId || isSaving || !hasCharacter)
       return;
 
     setIsSaving(true);
@@ -254,13 +235,6 @@ export default function ChatDetailsComponent() {
     }
   };
 
-  const selectedCharactersCount = selectedCharacterIds.length;
-  const dropdownCharacterSelectionsLabel = selectedCharactersCount === 0
-    ? "None selected"
-    : selectedCharactersCount === 1
-      ? (availableCharacters.find(c => c.characterId === selectedCharacterIds[0])?.name ?? "1 character")
-      : `${selectedCharactersCount} characters selected`;
-
   const selectedLorebooksCount = selectedLorebookIds.length;
   const dropdownLorebookSelectionsLabel = selectedLorebooksCount === 0
     ? "None selected"
@@ -314,7 +288,6 @@ export default function ChatDetailsComponent() {
                     onClick={() => {
                       setIsPersonaDropdownOpen(prev => !prev);
                       setIsLorebookDropdownOpen(false);
-                      setIsCharacterDropdownOpen(false);
                     }}
                     disabled={isLoadingPersonas}
                     type="button"
@@ -356,57 +329,67 @@ export default function ChatDetailsComponent() {
                 </div>
               </div>
 
-              {/* Character multi-select dropdown */}
+              {/* Characters: picker modal + chips of the current selection */}
               <div className={styles.lorebookSection}>
                 <label className={styles.lorebookLabel}>Characters</label>
-                <div className={styles.lorebookDropdownWrapper} ref={characterDropdownRef}>
-                  <button
-                    className={styles.lorebookDropdownTrigger}
-                    onClick={() => {
-                      setIsCharacterDropdownOpen(prev => !prev);
-                      setIsLorebookDropdownOpen(false);
-                      setIsPersonaDropdownOpen(false);
-                    }}
-                    disabled={isLoadingCharacters}
-                    type="button"
-                  >
-                    {isLoadingCharacters ? (
-                      <ImSpinner2 className={styles.lorebookSpinner} />
-                    ) : (
-                      <span className={styles.lorebookDropdownLabel}>{dropdownCharacterSelectionsLabel}</span>
-                    )}
-                    {isCharacterDropdownOpen
-                      ? <MdKeyboardArrowUp className={styles.lorebookDropdownChevron} />
-                      : <MdKeyboardArrowDown className={styles.lorebookDropdownChevron} />
-                    }
-                  </button>
-
-                  {isCharacterDropdownOpen && (
-                    <div className={styles.lorebookDropdownMenu}>
-                      {availableCharacters.length === 0 ? (
-                        <div className={styles.lorebookDropdownEmpty}>No characters available</div>
-                      ) : (
-                        availableCharacters.map(character => {
-                          const isSelected = selectedCharacterIds.includes(character.characterId);
-                          return (
-                            <div
-                              key={character.characterId}
-                              className={`${styles.lorebookDropdownItem} ${isSelected ? styles.lorebookDropdownItemSelected : ""}`}
-                              onClick={() => toggleCharacterSelection(character.characterId)}
-                            >
-                              <span className={styles.lorebookCheckMark}>
-                                {isSelected && <MdCheck className={styles.lorebookCheckIcon} />}
-                              </span>
-                              <span className={styles.lorebookItemName}>
-                                {character.name ?? character.characterId}
-                              </span>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
+                <button
+                  className={styles.lorebookDropdownTrigger}
+                  onClick={() => setIsCharacterPickerOpen(true)}
+                  disabled={isLoadingCharacters}
+                  type="button"
+                >
+                  {isLoadingCharacters ? (
+                    <ImSpinner2 className={styles.lorebookSpinner} />
+                  ) : (
+                    <span className={styles.lorebookDropdownLabel}>
+                      {hasCharacter ? "Change selection…" : "None selected"}
+                    </span>
                   )}
-                </div>
+                </button>
+
+                {!hasCharacter && (
+                  <label className={styles.selectedChipsHint}>A chat needs at least one character.</label>
+                )}
+
+                {hasCharacter && (
+                  <div className={styles.selectedChips}>
+                    {selectedCharacterIds.map((characterId, index) => {
+                      const isMain = index === 0;
+                      return (
+                        <CharacterChipComponent
+                          key={characterId}
+                          character={availableCharacters.find(c => c.characterId === characterId)}
+                          fallbackLabel={characterId}
+                          hideAvatar={activeModule?.hideAvatars === true}
+                          isHighlighted={isMain}
+                          onRemove={() => removeCharacter(characterId)}
+                        >
+                          {isMain ? (
+                            <span className={styles.mainBadge} title="Main character of the chat"><MdStar /> Main</span>
+                          ) : (
+                            <button
+                              className={styles.makeMainButton}
+                              onClick={() => makeMainCharacter(characterId)}
+                              title="Make main character"
+                              type="button"
+                            >
+                              <MdStarBorder /> make main
+                            </button>
+                          )}
+                        </CharacterChipComponent>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <CharacterPickerModalComponent
+                  isOpen={isCharacterPickerOpen}
+                  onClose={() => setIsCharacterPickerOpen(false)}
+                  onConfirm={(characterIds) => setSelectedCharacterIds(characterIds)}
+                  selectionMode="multiple"
+                  selectedIds={selectedCharacterIds}
+                  characters={availableCharacters}
+                />
               </div>
 
               {/* Lorebook multi-select dropdown */}
@@ -418,7 +401,6 @@ export default function ChatDetailsComponent() {
                     onClick={() => {
                       setIsLorebookDropdownOpen(prev => !prev);
                       setIsPersonaDropdownOpen(false);
-                      setIsCharacterDropdownOpen(false);
                     }}
                     disabled={isLoadingLorebooks}
                     type="button"
@@ -467,7 +449,7 @@ export default function ChatDetailsComponent() {
                   <button className={styles.deleteButton} onClick={handleDelete} disabled={isSaving}>
                     {isSaving ? <ImSpinner2 className={styles.saveSpinner} /> : "Delete"}
                   </button>
-                  <button className={styles.saveButton} onClick={handleSave} disabled={isSaving}>
+                  <button className={styles.saveButton} onClick={handleSave} disabled={isSaving || !hasCharacter}>
                     {isSaving ? <ImSpinner2 className={styles.saveSpinner} /> : "Save"}
                   </button>
                 </div>

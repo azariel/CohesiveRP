@@ -17,6 +17,8 @@ interface CharacterResponse {
     createdAtUtc : string,
     imageGenerationConfiguration: ImageGenerationConfiguration | null,
     sourceAvatars?: CharacterAvatar[] | null;
+    // Another character links to this one (only filled by the characters list)
+    hasLinkedParent?: boolean;
 }
 
 export type {

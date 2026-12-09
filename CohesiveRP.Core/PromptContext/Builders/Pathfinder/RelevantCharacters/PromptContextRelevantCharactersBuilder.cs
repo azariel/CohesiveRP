@@ -340,7 +340,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.RelevantCharacters
                 }
             }
 
-            string finalKnownCharacters = $"<known_characters_in_story_context>{Environment.NewLine}";
+            string finalKnownCharacters = $"<known_playable_characters>{Environment.NewLine}";
             int nbKnownCharacters = 0;
             if (knownCharacters.Count > 0 && (options == null || options.IncludeKnownCharacters))
             {
@@ -358,22 +358,22 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.RelevantCharacters
 
                     if (!string.IsNullOrWhiteSpace(conciseDescription))
                     {
-                        finalKnownCharacters += $"{conciseDescription}{Environment.NewLine}{Environment.NewLine}";
+                        finalKnownCharacters += $"{value}: {conciseDescription}{Environment.NewLine}{Environment.NewLine}";
                         ++nbKnownCharacters;
                     }
                 }
 
             }
 
-            finalKnownCharacters = finalKnownCharacters.Replace($"{Environment.NewLine}{Environment.NewLine}", string.Empty);
-            finalKnownCharacters += $"{Environment.NewLine}</known_characters_in_story_context>{Environment.NewLine}";
+            finalKnownCharacters = finalKnownCharacters.Replace($"{Environment.NewLine}{Environment.NewLine}", Environment.NewLine);
+            finalKnownCharacters += $"{Environment.NewLine}</known_playable_characters>{Environment.NewLine}";
 
             if(nbKnownCharacters <= 0)
             {
                 finalKnownCharacters = string.Empty;
             }
 
-            return ($"{finalKnownCharacters}<relevant_characters>{Environment.NewLine}{str.ToString().Trim().TrimEnd(Environment.NewLine.ToCharArray()).InjectMacros(personaLinkedToChat?.Name, charactersLinkedToChat?.FirstOrDefault()?.Name)}{Environment.NewLine}</relevant_characters>{Environment.NewLine}Please note that secretKinks are kinks or fetishes that the character is ashamed or embarassed about and will avoid openly talk about, but that character will react positively when exposed to situations implementing their kinks and secret kinks or fetishes.{Environment.NewLine}{Environment.NewLine}", new ShareableContextLink { LinkedBuilder = this });
+            return ($"{finalKnownCharacters}<characters_details>{Environment.NewLine}{str.ToString().Trim().TrimEnd(Environment.NewLine.ToCharArray()).InjectMacros(personaLinkedToChat?.Name, charactersLinkedToChat?.FirstOrDefault()?.Name)}{Environment.NewLine}</characters_details>{Environment.NewLine}Please note that secretKinks are kinks or fetishes that the character is ashamed or embarassed about and will avoid openly talk about, but that character will react positively when exposed to situations implementing their kinks and secret kinks or fetishes.{Environment.NewLine}{Environment.NewLine}", new ShareableContextLink { LinkedBuilder = this });
         }
 
         private static string GetCharacterFullName(string firstName, string lastName, string separator = " ")

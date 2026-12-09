@@ -56,6 +56,10 @@ namespace CohesiveRP.Storage.DataAccessLayer.Chats
 
         public List<string> InherentLorebookIds { get; set; }
 
+        // Characters added to every new chat created from this one (in this order). Their own links apply too.
+        [JsonValueConverter]
+        public List<string> LinkedCharacterIds { get; set; }
+
         [JsonValueConverter]
         public CharacterImageGenerationConfiguration ImageGenerationConfiguration { get; set; }
     }

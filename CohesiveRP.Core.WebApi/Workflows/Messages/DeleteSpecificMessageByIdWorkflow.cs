@@ -41,9 +41,13 @@ public class DeleteSpecificMessageByIdWorkflow : IDeleteSpecificMessageByIdWorkf
 
         // sceneTracker
         var sceneTracker = await storageService.GetSceneTrackerAsync(requestDto.ChatId);
-        sceneTracker.Content = sceneTracker.PreviousContent;
-        sceneTracker.PreviousContent = string.Empty;
-        await storageService.CreateOrUpdateSceneTrackerAsync(sceneTracker, false);
+
+        if (sceneTracker != null)
+        {
+            sceneTracker.Content = sceneTracker.PreviousContent;
+            sceneTracker.PreviousContent = string.Empty;
+            await storageService.CreateOrUpdateSceneTrackerAsync(sceneTracker, false);
+        }
 
         // TODO: delete interactive inputs?
 

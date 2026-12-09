@@ -23,6 +23,13 @@ namespace CohesiveRP.Storage.DataAccessLayer.Chats
         [MaxLength(128)]
         public string Name { get; set; }
 
+        /// <summary>
+        /// The character owning this lorebook (the one it was imported with). Null for a standalone lorebook.
+        /// The lorebook is deleted with its owner.
+        /// </summary>
+        [MaxLength(32)]
+        public string OwnerCharacterId { get; set; }
+
         public DateTime LastActivityAtUtc { get; set; }
 
         [JsonValueConverter]

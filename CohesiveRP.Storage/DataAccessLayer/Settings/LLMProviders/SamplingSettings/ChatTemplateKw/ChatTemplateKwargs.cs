@@ -4,7 +4,10 @@ namespace CohesiveRP.Storage.DataAccessLayer.Settings.LLMProviders.SamplingSetti
 {
     public class ChatTemplateKwargs
     {
-        [JsonPropertyName("enable_thinking")]
-        public bool enableThinking { get; set; } = false;
+        //[JsonPropertyName("enable_thinking")]
+        //public bool enableThinking { get; set; } = false;
+
+        [JsonPropertyName("reasoning_effort")]
+        public string ReasoningEffort { get; set; } = "off";
     }
 }

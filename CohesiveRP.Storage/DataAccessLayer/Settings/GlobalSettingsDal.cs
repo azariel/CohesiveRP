@@ -185,9 +185,9 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             Tags = localInferenceServerMainMachineCompletionPresets,
                             SamplingSettings = new()
                             {
-                                Temperature = 0.6f,
-                                MinP = 0.05f,
-                                TopP = 0.95f,
+                                Temperature = 0.7f,
+                                MinP = 0.0f,
+                                TopP = 0.8f,
                                 TopK = 20,
                             },
                             TimeoutStrategy = new TimeoutStrategy

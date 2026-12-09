@@ -1,0 +1,46 @@
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  max-width: 100%;
+  padding: 0.2em 0.3em 0.2em 0.25em;
+  background-color: #12121f;
+  border: 1px solid #2e2e48;
+  border-radius: 999px;
+  font-size: 0.82em;
+  font-family: "Georgia", serif;
+  color: rgb(200, 200, 210);
+}
+
+.chipHighlighted {
+  border-color: rgba(246, 145, 29, 0.55);
+  color: #f6911d;
+}
+
+.avatar {
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.removeButton {
+  all: unset;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: rgb(140, 140, 160);
+  border-radius: 50%;
+  padding: 0.1em;
+}
+
+.removeButton:hover {
+  color: #f6911d;
+}
