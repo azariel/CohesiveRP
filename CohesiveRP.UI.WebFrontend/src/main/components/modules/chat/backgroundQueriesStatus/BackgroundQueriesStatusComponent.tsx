@@ -49,6 +49,7 @@ function getTagsLabel(tag: string): string {
     case "styleValidator": return "Validating style";
     case "styleEdition": return "Editing style";
     case "characterStatusUpdate": return "Updating character status";
+    case "characterRelationshipUpdate": return "Updating character relationships";
     case "proseGuardian": return "Reflecting on prose";
     case "shortSummary": return "Summarizing";
     case "mediumSummary": return "Summarizing";

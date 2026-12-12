@@ -21,69 +21,6 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
     {
         private readonly IDbContextFactory<StorageDbContext> contextFactory;
 
-        // -----------
-        //Dev-01_HOME_PRIVATE
-        // --- Local
-        //private const string LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";
-        //private const string LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://127.0.0.1:5001/v1/chat/completions";
-
-        //private const string LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.100.1:5001/v1/chat/completions";
-        //private const string LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://192.168.100.1:5001/v1/chat/completions";
-
-        //// TODO: split those in 3 to have the large model with low temp, high temp + a low, quciker model
-        //private readonly List<ChatCompletionPresetType> localInferenceServerMainMachineCompletionPresets =
-        //[
-        //    ChatCompletionPresetType.NarrativeDirection,// PRE #1
-
-        //    ChatCompletionPresetType.Main,
-
-        //    ChatCompletionPresetType.IllustrationPromptInjectionForCharacterAvatar,
-        //    ChatCompletionPresetType.DynamicCharacterCreation,
-        //    ChatCompletionPresetType.DynamicCharacterSheetCreation,
-        //    ChatCompletionPresetType.SPECIAL_CharacterSheetGeneration,
-        //];
-
-        //private readonly List<ChatCompletionPresetType> localInferenceServerSecondaryMachineCompletionPresets = [
-        //    ChatCompletionPresetType.SkillChecksInitiator,// PRE #1
-        //    ChatCompletionPresetType.SceneTracker,// PRE #1
-        //    ChatCompletionPresetType.SceneTrackerRefiner,// PRE
-        //    ChatCompletionPresetType.SceneTrackerValidator,// PRE
-        //    ChatCompletionPresetType.RelevantSummaries,// PRE #2 (after sceneTracker)
-        //    ChatCompletionPresetType.CharactersCohesionEnforcement,// PRE
-        //    ChatCompletionPresetType.Reflection,// PRE #3
-
-        //    ChatCompletionPresetType.SkillChecksDescriptor,// During Main
-
-        //    ChatCompletionPresetType.ProseValidator,// POST
-        //    ChatCompletionPresetType.ProseEdition,// POST
-        //    ChatCompletionPresetType.StyleValidator,// POST
-        //    ChatCompletionPresetType.StyleEdition,// POST
-
-        //    ChatCompletionPresetType.CharactersAdherenceEnforcement,// POST
-        //    ChatCompletionPresetType.CharacterStatusUpdate,// POST
-
-        //    ChatCompletionPresetType.ProseGuardian,// POST
-
-        //    ChatCompletionPresetType.NarrativeArchitecture,// POST+ (secretPlot)
-        //    ChatCompletionPresetType.Summarize,// POST++
-        //    ChatCompletionPresetType.SummariesMerge,// POST++
-            //ChatCompletionPresetType.CharacterCardScenarioRefinement,
-            //ChatCompletionPresetType.CharacterCardDescriptionRefinement,
-            //ChatCompletionPresetType.CharacterCardPersonalityRefinement,
-            //ChatCompletionPresetType.CharacterCardConciseDescriptionRefinement,
-            //ChatCompletionPresetType.CharacterCardGreetingRefinement,
-        //];
-        //private readonly List<ChatCompletionPresetType> GLMthinkCompletionPresets = [];
-        //private readonly List<ChatCompletionPresetType> DSthinkCompletionPresets = [];
-        //private readonly List<ChatCompletionPresetType> KimithinkCompletionPresets = [];
-        //private readonly List<ChatCompletionPresetType> GLMchatCompletionPresets = [];
-        //private readonly List<ChatCompletionPresetType> DSchatCompletionPresets = [];
-        //private readonly List<ChatCompletionPresetType> KimichatCompletionPresets = [];
-        // -----------
-
-
-
-
         // Dev-02_WORK_PRIVATE
         // --- Local
         private const string LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.100.1:5001/v1/chat/completions";// 192.168.100.1
@@ -93,9 +30,6 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
         private readonly List<ChatCompletionPresetType> localInferenceServerMainMachineCompletionPresets =
         [
             ChatCompletionPresetType.Main,// Main
-
-            ChatCompletionPresetType.NarrativeDirection,// PRE
-            ChatCompletionPresetType.NarrativeArchitecture,// POST (secretPlot)
 
             ChatCompletionPresetType.DynamicCharacterCreation,
             ChatCompletionPresetType.DynamicCharacterSheetCreation,
@@ -108,7 +42,6 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             ChatCompletionPresetType.RelevantSummaries,// PRE+
             ChatCompletionPresetType.SkillChecksInitiator,// PRE
             ChatCompletionPresetType.SceneTracker,// PRE
-            ChatCompletionPresetType.SceneTrackerValidator,// PRE
             ChatCompletionPresetType.SceneTrackerRefiner,// PRE
             ChatCompletionPresetType.Reflection,// PRE+
             ChatCompletionPresetType.CharactersCohesionEnforcement,// PRE
@@ -118,11 +51,17 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             ChatCompletionPresetType.ProseEdition,// POST
             ChatCompletionPresetType.StyleValidator,// POST
             ChatCompletionPresetType.StyleEdition,// POST
-
             ChatCompletionPresetType.ProseGuardian,// POST++
             ChatCompletionPresetType.CharacterStatusUpdate,// POST++
             ChatCompletionPresetType.Summarize,// POST++
             ChatCompletionPresetType.SummariesMerge,// POST++
+
+            // Could use more brain power
+            ChatCompletionPresetType.NarrativeDirection,// PRE
+            ChatCompletionPresetType.SceneTrackerValidator,// PRE
+            ChatCompletionPresetType.CharacterRelationshipUpdate,// POST++
+            ChatCompletionPresetType.NarrativeArchitecture,// POST (secretPlot)
+            // --------------------------
             
             ChatCompletionPresetType.IllustrationPromptInjectionForCharacterAvatar,
 
@@ -176,7 +115,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             ProviderConfigId = StorageConstants.DEFAULT_LLM_PROVIDER_CONFIG_ID_7,
                             Name = "Local-Inference-Server-Main",
                             AuthBearerValue = "o39[1|'DJp>48ZXKb2[3fFs>!n2|{gsd/dssd",
-                            Model = "TheDrummer_Orion-26B-A4B-v1.1-Q4_K_M",
+                            Model = "Artemis-31B.kcpps",
                             Stream = true,
                             ApiUrl = LOCAL_MAIN_INFERENCE_SERVER_URL,
                             Type = LLMProviderType.OpenAICustom,
@@ -185,10 +124,12 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             Tags = localInferenceServerMainMachineCompletionPresets,
                             SamplingSettings = new()
                             {
-                                Temperature = 0.7f,
-                                MinP = 0.0f,
-                                TopP = 0.8f,
-                                TopK = 20,
+                                Temperature = 0.95f,
+                                MinP = 0.02f,
+                                TopP = 0.95f,
+                                TopK = 20,// 64 for Gemma4, 20 for Qwen4
+                                //XTCProbability = 0.3f,
+                                //XTCTreshold = 0.1f,
                             },
                             TimeoutStrategy = new TimeoutStrategy
                             {
@@ -221,7 +162,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             ProviderConfigId = StorageConstants.DEFAULT_LLM_PROVIDER_CONFIG_ID_8,
                             Name = "Local-Inference-Server-Secondary",
                             AuthBearerValue = "o39[1|'DJp>48ZXKb2[3fFs>!n2|{gsd/dssd",
-                            Model = "Qwen3.8-9B-Q6_K",
+                            Model = "Qwen4-35B-A3B.kcpps",
                             Stream = true,
                             ApiUrl = LOCAL_SECONDARY_INFERENCE_SERVER_URL,
                             Type = LLMProviderType.OpenAICustom,
@@ -233,7 +174,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                                 Temperature = 0.2f,
                                 MinP = 0.05f,
                                 TopP = 1.0f,
-                                TopK = 20,
+                                TopK = 0,
                                 XTCProbability = 0.0f,// we certainly don't want to remove the most probable tokens for the secondary inference server as we're running the cohesion tools on this server
                                 DryMultiplier = 0.0f
                             },
@@ -565,6 +506,12 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             },
                             new ChatCompletionPresetsMapElement
                             {
+                                Type = ChatCompletionPresetType.CharacterRelationshipUpdate,
+                                ChatCompletionPresetId = StorageConstants.DEFAULT_CHARACTER_RELATIONSHIP_UPDATE_COMPLETION_PRESET,
+                                IsDefault = true,
+                            },
+                            new ChatCompletionPresetsMapElement
+                            {
                                 Type = ChatCompletionPresetType.CharactersCohesionEnforcement,
                                 ChatCompletionPresetId = StorageConstants.DEFAULT_CHARACTERS_COHESION_ENCORCEMENT_COMPLETION_PRESET,
                                 IsDefault = true,
@@ -671,7 +618,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                     {
                         NbRawMessagesToKeepInContext = 10,
                         HotMessagesAmountLimit = 30,
-                        ColdMessagesAmountLimit = 500,
+                        ColdMessagesAmountLimit = 1000,
                         Short = new ShortSummaryConfig
                         {
                             NbMessageInChunk = 3,
@@ -703,6 +650,61 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                 dbContext.GlobalSettings.Add(dbSetToAdd);
                 dbContext.SaveChangesAsync();
                 return;
+            }
+
+            AddMissingRelationshipUpdateSettings(dbContext);
+        }
+
+        /// <summary>
+        /// Existing database: the seed above only runs on an empty table, so add the relationship update preset mapping and
+        /// make the providers that serve the character status update serve it too. Reassigns the JSON columns so the change is detected.
+        /// </summary>
+        private static void AddMissingRelationshipUpdateSettings(StorageDbContext dbContext)
+        {
+            var globalSettings = dbContext.GlobalSettings.FirstOrDefault();
+            if (globalSettings == null)
+            {
+                return;
+            }
+
+            bool changed = false;
+
+            var presetsMap = globalSettings.ChatCompletionPresetsMap?.Map;
+            if (presetsMap != null && !presetsMap.Any(a => a.Type == ChatCompletionPresetType.CharacterRelationshipUpdate))
+            {
+                var updatedMap = new List<ChatCompletionPresetsMapElement>(presetsMap)
+                {
+                    new ChatCompletionPresetsMapElement
+                    {
+                        Type = ChatCompletionPresetType.CharacterRelationshipUpdate,
+                        ChatCompletionPresetId = StorageConstants.DEFAULT_CHARACTER_RELATIONSHIP_UPDATE_COMPLETION_PRESET,
+                        IsDefault = true,
+                    }
+                };
+                globalSettings.ChatCompletionPresetsMap = new ChatCompletionPresetsMap { Map = updatedMap };
+                changed = true;
+            }
+
+            if (globalSettings.LLMProviders != null)
+            {
+                var providersToUpdate = globalSettings.LLMProviders
+                    .Where(w => w.Tags != null && w.Tags.Contains(ChatCompletionPresetType.CharacterStatusUpdate) && !w.Tags.Contains(ChatCompletionPresetType.CharacterRelationshipUpdate))
+                    .ToList();
+
+                if (providersToUpdate.Count > 0)
+                {
+                    foreach (var provider in providersToUpdate)
+                    {
+                        provider.Tags = [.. provider.Tags, ChatCompletionPresetType.CharacterRelationshipUpdate];
+                    }
+                    globalSettings.LLMProviders = new List<LLMProviderConfig>(globalSettings.LLMProviders);
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                dbContext.SaveChanges();
             }
         }
 

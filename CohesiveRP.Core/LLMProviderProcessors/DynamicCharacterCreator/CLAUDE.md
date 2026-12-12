@@ -34,11 +34,10 @@ Why consent first: the tracker also reports irregular or temporary figures ("the
 
 ## Rough edges (documented, not fixed)
 1. The interactive query only becomes `Completed` at the very end of the chain, inside `Illustrator/MainCharacterAvatar/IllustrationPromptInjectionForCharacterAvatarLLMQueryProcessor`. Any earlier failure (creator/sheet step in `Error`, or a dropped background query) leaves it in `WaitingOnBackgroundTask` forever, with no retry path from the UI.
-2. In the sheet processor, the success check after `UpdateCharacterSheetsInstanceAsync` tests `characterSheetDbModel` (already non-null) instead of the update result, so a failed instance update is not detected, and the avatar step is still queued with the blueprint model.
-3. The removal predicate for placeholder instances mixes `&&`/`||` without grouping, so it can match instances that *do* have a blueprint (`||` branches ignore the null check), and it dereferences `CharacterSheet` without null checks.
-4. A defaulting rule fills one physical attribute when the model omits it for non-female genders: a content decision hidden in a processor; keep such defaults in the sheet prompt/preset instead.
-5. Creator failures leave an orphan `Character` if the sheet step later errors (no rollback).
-6. Dependency lists use `Enum.GetValues<BackgroundQuerySystemTags>()`, so adding a tag silently makes these steps wait for it (usually desired; remember when adding long-running tags).
+2. The removal predicate for placeholder instances mixes `&&`/`||` without grouping, so it can match instances that *do* have a blueprint (`||` branches ignore the null check), and it dereferences `CharacterSheet` without null checks.
+3. A defaulting rule fills one physical attribute when the model omits it for non-female genders: a content decision hidden in a processor; keep such defaults in the sheet prompt/preset instead.
+4. Creator failures leave an orphan `Character` if the sheet step later errors (no rollback).
+5. Dependency lists use `Enum.GetValues<BackgroundQuerySystemTags>()`, so adding a tag silently makes these steps wait for it (usually desired; remember when adding long-running tags).
 
 ## Editing guide
 - Different creation prompt: edit the presets/builders, not the processors. Changing required fields: update the validation in the processor and the schema DTO together.

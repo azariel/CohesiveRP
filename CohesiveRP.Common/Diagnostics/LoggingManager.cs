@@ -51,8 +51,7 @@ namespace CohesiveRP.Common.Diagnostics
             {
                 if (!Directory.Exists(Path.GetDirectoryName(logFilePath)))
                     Directory.CreateDirectory(Path.GetDirectoryName(logFilePath));
-            }
-            catch (Exception)
+            } catch (Exception)
             {
                 // Best effort
             }
@@ -65,8 +64,7 @@ namespace CohesiveRP.Common.Diagnostics
                     File.AppendAllText(logFilePath, _Message);
                     RollLogFileIfNeeded(logFilePath);
                     return;
-                }
-                catch (Exception)
+                } catch (Exception)
                 {
                     Thread.Sleep(50);
                 }
@@ -100,12 +98,10 @@ namespace CohesiveRP.Common.Diagnostics
                 string rollMarker = $"{DateTime.UtcNow:yyyy-MM-dd HH.mm.ss.fff} - [LogRoll] Oldest 1/3 trimmed ({trimCount} lines removed)";
 
                 File.WriteAllLines(logFilePath, new[] { rollMarker }.Concat(lines.Skip(trimCount)));
-            }
-            catch (Exception)
+            } catch (Exception)
             {
                 // Best effort
-            }
-            finally
+            } finally
             {
                 Monitor.Exit(_RollLock);
             }

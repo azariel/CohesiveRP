@@ -94,6 +94,8 @@ namespace CohesiveRP.Core.PromptContext.Builders
                     return new PromptContextProseGuardianBuilder(storageService, contextElement, chatDbModel, backgroundQuery?.LinkedId, personaLinkedToChat, charactersLinkedToChat);
                 case PromptContextFormatTag.CharacterStatusUpdateInstructions:
                     return new PromptContextCharacterStatusUpdateBuilder(storageService, contextElement, chatDbModel, backgroundQuery?.LinkedId, personaLinkedToChat, charactersLinkedToChat);
+                case PromptContextFormatTag.CharacterRelationshipUpdateInstructions:
+                    return new PromptContextCharacterRelationshipUpdateBuilder(storageService, contextElement, chatDbModel, backgroundQuery?.LinkedId, personaLinkedToChat, charactersLinkedToChat);
                 case PromptContextFormatTag.NarrativeDirectionInstructions:
                     return new PromptContextNarrativeDirectionInstructionsBuilder(storageService, contextElement, chatDbModel, backgroundQuery?.LinkedId, personaLinkedToChat, charactersLinkedToChat);
                 case PromptContextFormatTag.ProseGuardianInstructions:

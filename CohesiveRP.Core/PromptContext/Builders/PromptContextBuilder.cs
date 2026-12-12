@@ -51,9 +51,12 @@ namespace CohesiveRP.Core.PromptContext.Summary
                     return null;
                 }
 
+                string defaultChatCompletionPresetId = settings?.ChatCompletionPresetsMap?.Map?.FirstOrDefault(f => f.Type == presetType && f.IsDefault)?.ChatCompletionPresetId;
+
+                // A chat created before a preset type existed has no selection for it, so it falls back to the default of that type
                 string chatCompletionPresetId = isChatless
-                    ? settings?.ChatCompletionPresetsMap?.Map?.FirstOrDefault(f => f.Type == presetType && f.IsDefault)?.ChatCompletionPresetId
-                    : chat.SelectedChatCompletionPresets?.FirstOrDefault(f => f.Type == presetType)?.ChatCompletionPresetId;
+                    ? defaultChatCompletionPresetId
+                    : chat.SelectedChatCompletionPresets?.FirstOrDefault(f => f.Type == presetType)?.ChatCompletionPresetId ?? defaultChatCompletionPresetId;
 
                 if (chatCompletionPresetId == null)
                 {

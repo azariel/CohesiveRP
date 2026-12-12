@@ -32,5 +32,6 @@
         styleValidator = 27,
         styleEdition = 28,
         sceneTrackerRefiner = 29,
+        characterRelationshipUpdate = 30,
     }
 }

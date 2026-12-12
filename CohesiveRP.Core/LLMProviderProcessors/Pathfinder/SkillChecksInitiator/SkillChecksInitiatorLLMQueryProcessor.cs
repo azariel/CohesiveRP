@@ -110,8 +110,16 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.SkillChecksInitiator
                     characterSheetInstancesDbModel = await storageService.AddCharacterSheetsInstanceAsync(newCharacterSheetsInstance);
                 }
 
-                if (!await CreateMissingCharacterSheetInstancesMatchingACharacterAsync(chatDbModel, characterSheetInstancesDbModel))
+                if (!await CreateMissingCharacterSheetInstancesMatchingACharacterAsync(chatDbModel))
                 {
+                    return false;
+                }
+
+                // The instances were possibly changed under the chat's lock, reload them
+                characterSheetInstancesDbModel = await storageService.GetCharacterSheetsInstanceByChatIdAsync(backgroundQueryDbModel.ChatId);
+                if (characterSheetInstancesDbModel?.CharacterSheetInstances == null)
+                {
+                    LoggingManager.LogToFile("5d0e2a7c-9b14-4c68-8f3a-e1b7c4d92a06", $"The characterSheetInstances tied to the chat [{backgroundQueryDbModel.ChatId}] couldn't be found.");
                     return false;
                 }
 
@@ -278,9 +286,9 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.SkillChecksInitiator
             return selectedCharacterSheetInstance;
         }
 
-        private async Task<bool> CreateMissingCharacterSheetInstancesMatchingACharacterAsync(ChatDbModel chatDbModel, CharacterSheetInstancesDbModel characterSheetInstancesDbModel)
+        private async Task<bool> CreateMissingCharacterSheetInstancesMatchingACharacterAsync(ChatDbModel chatDbModel)
         {
-            if (chatDbModel == null || characterSheetInstancesDbModel?.CharacterSheetInstances == null)
+            if (chatDbModel == null)
             {
                 return false;
             }
@@ -290,105 +298,120 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.SkillChecksInitiator
             var charactersSheetsInChat = await storageService.GetCharacterSheetsAsync();// TODO: func give the array of characters
             charactersSheetsInChat = charactersSheetsInChat.Where(w => chatDbModel.CharacterIds.Any(a => a == w.CharacterId) || chatDbModel.PersonaId == w.PersonaId).ToArray();
 
-            List<CharacterSheetInstance> instancesToAdd = new();
-            foreach (string characterIdLinkedToTheChat in chatDbModel.CharacterIds)
+            // Read and write the instances row inside the chat's lock so a concurrent writer cannot be overwritten
+            bool isRowValid = false;
+            bool hasInstancesToAdd = false;
+            bool isSaved = await storageService.MutateCharacterSheetInstancesAsync(chatDbModel.ChatId, async characterSheetInstancesDbModel =>
             {
-                // Make sure that we have a CharacterSheetInstance for this character
-                var currentCharacterSheetInstances = characterSheetInstancesDbModel.CharacterSheetInstances.Where(w => w.CharacterId == characterIdLinkedToTheChat);
-                if (currentCharacterSheetInstances.Any())
+                if (characterSheetInstancesDbModel.CharacterSheetInstances == null)
                 {
-                    var current = currentCharacterSheetInstances.First();
-                    var characterSheetBlueprint = await storageService.GetCharacterSheetByCharacterIdAsync(characterIdLinkedToTheChat);
-                    if (characterSheetBlueprint?.CharacterSheet != null && (current.CharacterSheet == null || string.IsNullOrWhiteSpace(current.CharacterSheet.FirstName)))
-                    {
-                        // There's a characterSheetInstance for this characterId, but it's most likely corrupted, reset it
-                        characterSheetInstancesDbModel.CharacterSheetInstances.Remove(current);
-                    } else
-                    {
-                        continue;
-                    }
+                    return false;
                 }
 
-                // Get the blueprint if any
-                var characterSheetObj = charactersSheetsInChat.FirstOrDefault(w => w.CharacterId == characterIdLinkedToTheChat);
-
-                // Create a new characterSheetInstance
-                if (characterSheetObj != null)
+                isRowValid = true;
+                List<CharacterSheetInstance> instancesToAdd = new();
+                foreach (string characterIdLinkedToTheChat in chatDbModel.CharacterIds)
                 {
-                    // We have a characterSheet (blueprint), use that to spawn an instance out of it for our chat
-                    instancesToAdd.Add(new CharacterSheetInstance
+                    // Make sure that we have a CharacterSheetInstance for this character
+                    var currentCharacterSheetInstances = characterSheetInstancesDbModel.CharacterSheetInstances.Where(w => w.CharacterId == characterIdLinkedToTheChat);
+                    if (currentCharacterSheetInstances.Any())
                     {
-                        CharacterId = characterIdLinkedToTheChat,
-                        CharacterSheetInstanceId = Guid.NewGuid().ToString(),
-                        CharacterSheetId = characterSheetObj.CharacterSheetId,
-                        CharacterSheet = characterSheetObj.CharacterSheet,
-                    });
-                } else
-                {
-                    // We DON'T have a blueprint, create an average characterSheet for this character
-                    // TODO: queue a backgroundQuery to update this characterSheetInstance by scanning the persona information + chat ?
-                    // NOTE: removing this would break a few things as we expect ALL characters in a scene to own a characterSheetInstance. For example, we're removing the rolls from any characters without a characterSheetInstance every turn.
-                    var character = await storageService.GetCharacterByIdAsync(characterIdLinkedToTheChat);
-
-                    if (!string.IsNullOrWhiteSpace(character?.Name))
-                    {
-                        instancesToAdd.Add(new CharacterSheetInstance
+                        var current = currentCharacterSheetInstances.First();
+                        var characterSheetBlueprint = await storageService.GetCharacterSheetByCharacterIdAsync(characterIdLinkedToTheChat);
+                        if (characterSheetBlueprint?.CharacterSheet != null && (current.CharacterSheet == null || string.IsNullOrWhiteSpace(current.CharacterSheet.FirstName)))
                         {
-                            CharacterId = characterIdLinkedToTheChat,
-                            CharacterSheetInstanceId = Guid.NewGuid().ToString(),
-                            CharacterSheetId = null,
-                            CharacterSheet = new CharacterSheet()
-                            {
-                                FirstName = character.Name,
-                            },
-                        });
+                            // There's a characterSheetInstance for this characterId, but it's most likely corrupted, reset it
+                            characterSheetInstancesDbModel.CharacterSheetInstances.Remove(current);
+                        } else
+                        {
+                            continue;
+                        }
                     }
-                }
-            }
 
-            // Also handle the persona one if required
-            var personaCharacterSheet = charactersSheetsInChat.FirstOrDefault(f => f.PersonaId == chatDbModel.PersonaId);
-            var persona = await storageService.GetPersonaByIdAsync(chatDbModel.PersonaId);
+                    // Get the blueprint if any
+                    var characterSheetObj = charactersSheetsInChat.FirstOrDefault(w => w.CharacterId == characterIdLinkedToTheChat);
 
-            if (persona != null)
-            {
-                var existingCharacterSheetInstance = characterSheetInstancesDbModel.CharacterSheetInstances.FirstOrDefault(f => f.PersonaId == persona.PersonaId);
-                if (existingCharacterSheetInstance != null)
-                {
-                    var characterSheetBlueprints = await storageService.GetCharacterSheetsByFuncAsync(f => f.PersonaId == chatDbModel.PersonaId);
-                    var characterSheetBlueprint = characterSheetBlueprints.FirstOrDefault();
-                    if (characterSheetBlueprint != null && (existingCharacterSheetInstance.CharacterSheet == null || string.IsNullOrWhiteSpace(existingCharacterSheetInstance.CharacterSheet.FirstName)))
-                    {
-                        // There's a characterSheetInstance for this characterId, but it's most likely corrupted, reset it
-                        characterSheetInstancesDbModel.CharacterSheetInstances.Remove(existingCharacterSheetInstance);
-                        existingCharacterSheetInstance = null;
-                    }
-                }
-
-                if (existingCharacterSheetInstance == null)
-                {
-                    // We don't have a characterSheetInstance in storage, we need one
-                    if (personaCharacterSheet?.CharacterSheet != null)
+                    // Create a new characterSheetInstance
+                    if (characterSheetObj != null)
                     {
                         // We have a characterSheet (blueprint), use that to spawn an instance out of it for our chat
                         instancesToAdd.Add(new CharacterSheetInstance
                         {
-                            PersonaId = persona.PersonaId,
+                            CharacterId = characterIdLinkedToTheChat,
                             CharacterSheetInstanceId = Guid.NewGuid().ToString(),
-                            CharacterSheetId = personaCharacterSheet.CharacterSheetId,
-                            CharacterSheet = personaCharacterSheet.CharacterSheet,
+                            CharacterSheetId = characterSheetObj.CharacterSheetId,
+                            CharacterSheet = characterSheetObj.CharacterSheet,
                         });
+                    } else
+                    {
+                        // We DON'T have a blueprint, create an average characterSheet for this character
+                        // TODO: queue a backgroundQuery to update this characterSheetInstance by scanning the persona information + chat ?
+                        // NOTE: removing this would break a few things as we expect ALL characters in a scene to own a characterSheetInstance. For example, we're removing the rolls from any characters without a characterSheetInstance every turn.
+                        var character = await storageService.GetCharacterByIdAsync(characterIdLinkedToTheChat);
+
+                        if (!string.IsNullOrWhiteSpace(character?.Name))
+                        {
+                            instancesToAdd.Add(new CharacterSheetInstance
+                            {
+                                CharacterId = characterIdLinkedToTheChat,
+                                CharacterSheetInstanceId = Guid.NewGuid().ToString(),
+                                CharacterSheetId = null,
+                                CharacterSheet = new CharacterSheet()
+                                {
+                                    FirstName = character.Name,
+                                },
+                            });
+                        }
                     }
                 }
-            }
 
-            if (instancesToAdd.Count > 0)
-            {
-                characterSheetInstancesDbModel.CharacterSheetInstances.AddRange(instancesToAdd);
-                return await storageService.UpdateCharacterSheetsInstanceAsync(characterSheetInstancesDbModel);
-            }
+                // Also handle the persona one if required
+                var personaCharacterSheet = charactersSheetsInChat.FirstOrDefault(f => f.PersonaId == chatDbModel.PersonaId);
+                var persona = await storageService.GetPersonaByIdAsync(chatDbModel.PersonaId);
 
-            return true;
+                if (persona != null)
+                {
+                    var existingCharacterSheetInstance = characterSheetInstancesDbModel.CharacterSheetInstances.FirstOrDefault(f => f.PersonaId == persona.PersonaId);
+                    if (existingCharacterSheetInstance != null)
+                    {
+                        var characterSheetBlueprints = await storageService.GetCharacterSheetsByFuncAsync(f => f.PersonaId == chatDbModel.PersonaId);
+                        var characterSheetBlueprint = characterSheetBlueprints.FirstOrDefault();
+                        if (characterSheetBlueprint != null && (existingCharacterSheetInstance.CharacterSheet == null || string.IsNullOrWhiteSpace(existingCharacterSheetInstance.CharacterSheet.FirstName)))
+                        {
+                            // There's a characterSheetInstance for this characterId, but it's most likely corrupted, reset it
+                            characterSheetInstancesDbModel.CharacterSheetInstances.Remove(existingCharacterSheetInstance);
+                            existingCharacterSheetInstance = null;
+                        }
+                    }
+
+                    if (existingCharacterSheetInstance == null)
+                    {
+                        // We don't have a characterSheetInstance in storage, we need one
+                        if (personaCharacterSheet?.CharacterSheet != null)
+                        {
+                            // We have a characterSheet (blueprint), use that to spawn an instance out of it for our chat
+                            instancesToAdd.Add(new CharacterSheetInstance
+                            {
+                                PersonaId = persona.PersonaId,
+                                CharacterSheetInstanceId = Guid.NewGuid().ToString(),
+                                CharacterSheetId = personaCharacterSheet.CharacterSheetId,
+                                CharacterSheet = personaCharacterSheet.CharacterSheet,
+                            });
+                        }
+                    }
+                }
+
+                if (instancesToAdd.Count > 0)
+                {
+                    characterSheetInstancesDbModel.CharacterSheetInstances.AddRange(instancesToAdd);
+                    hasInstancesToAdd = true;
+                    return true;
+                }
+
+                return false;
+            });
+
+            return isRowValid && (!hasInstancesToAdd || isSaved);
         }
 
         private async Task<ChatCharactersRollsDbModel> ProcessSkillCheckQueriesAsync(ChatDbModel chatDbModel, ChatCharactersRollsDbModel chatCharactersRollsDbModel, CharacterSheetInstancesDbModel characterSheetInstancesDbModel, string characterName, List<SkillCheckQuery> queries, string[] charactersInScene)

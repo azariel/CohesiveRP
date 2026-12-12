@@ -53,12 +53,6 @@ namespace CohesiveRP.Storage.DTOs
         [JsonPropertyName("relationshipsToRemove")]
         public string[] RelationshipsToRemove { get; set; }
 
-        [JsonPropertyName("latentMoodForNextInteractionWithPlayer")]
-        public string LatentMoodForNextInteractionWithPlayer { get; set; }
-
-        [JsonPropertyName("lastInteractionWithPlayer")]
-        public string LastInteractionWithPlayer { get; set; }
-
         [JsonPropertyName("recentImportantEventsToAdd")]
         public string[] RecentImportantEventsToAdd { get; set; }
 

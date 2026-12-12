@@ -186,6 +186,7 @@ namespace CohesiveRP.Core.Services
         public async Task<CharacterSheetInstancesDbModel> GetCharacterSheetsInstanceByChatIdAsync(string chatId) => await characterSheetInstancesDal.GetCharacterSheetsInstanceByChatIdAsync(chatId);
         public async Task<CharacterSheetInstancesDbModel> AddCharacterSheetsInstanceAsync(CharacterSheetInstancesDbModel dbModel) => await characterSheetInstancesDal.AddCharacterSheetsInstanceAsync(dbModel);
         public async Task<bool> UpdateCharacterSheetsInstanceAsync(CharacterSheetInstancesDbModel dbModel) => await characterSheetInstancesDal.UpdateCharacterSheetsInstanceAsync(dbModel);
+        public async Task<bool> MutateCharacterSheetInstancesAsync(string chatId, Func<CharacterSheetInstancesDbModel, Task<bool>> mutator) => await characterSheetInstancesDal.MutateCharacterSheetInstancesAsync(chatId, mutator);
         public async Task<bool> DeleteCharacterSheetsInstanceAsync(CharacterSheetInstancesDbModel dbModel) => await characterSheetInstancesDal.DeleteCharacterSheetsInstanceAsync(dbModel);
         public async Task<bool> DeleteCharacterSheetsInstanceAsync(Func<CharacterSheetInstancesDbModel, bool> func) => await characterSheetInstancesDal.DeleteCharacterSheetsInstanceAsync(func);
 

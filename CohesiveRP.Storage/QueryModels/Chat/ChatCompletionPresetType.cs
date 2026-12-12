@@ -34,5 +34,6 @@
         CharacterCardPersonalityRefinement = 28,
         CharacterCardConciseDescriptionRefinement = 29,
         CharacterCardGreetingRefinement = 30,// first message and alternate greetings
+        CharacterRelationshipUpdate = 31,
     }
 }

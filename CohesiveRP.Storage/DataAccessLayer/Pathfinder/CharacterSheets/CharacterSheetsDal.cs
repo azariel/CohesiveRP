@@ -33,106 +33,109 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             try
             {
                 using var dbContext = await contextFactory.CreateDbContextAsync();
-                var characterSheetInstancesObjs = dbContext.CharacterSheetInstances;
-                if (characterSheetInstancesObjs == null || !characterSheetInstancesObjs.Any())
+                string[] chatIds = dbContext.CharacterSheetInstances.AsNoTracking().Select(s => s.ChatId).ToArray();
+                if (chatIds.Length <= 0)
                 {
                     return false;
                 }
 
-                foreach (var characterSheetInstancesObj in characterSheetInstancesObjs)
+                foreach (string chatId in chatIds)
                 {
-                    if (characterSheetInstancesObj.CharacterSheetInstances == null || characterSheetInstancesObj.CharacterSheetInstances.Count <= 0)
+                    // Each chat's row is rewritten under that chat's lock so a concurrent writer cannot be overwritten
+                    bool hasMatchingInstances = false;
+                    bool isSaved = await characterSheetInstancesDal.MutateCharacterSheetInstancesAsync(chatId, characterSheetInstancesObj =>
                     {
-                        continue;
-                    }
-
-                    var matchingInstances = characterSheetInstancesObj.CharacterSheetInstances.Where(w => !string.IsNullOrWhiteSpace(w.CharacterId) && w.CharacterId == dbModel.CharacterId && !w.IsDirty).ToList();
-                    matchingInstances.AddRange(characterSheetInstancesObj.CharacterSheetInstances.Where(w => !string.IsNullOrWhiteSpace(w.PersonaId) && w.PersonaId == dbModel.PersonaId && !w.IsDirty));
-
-                    if (matchingInstances.Count <= 0)
-                    {
-                        continue;
-                    }
-
-                    foreach (var instance in matchingInstances)
-                    {
-                        instance.CharacterSheet = new CharacterSheet
+                        if (characterSheetInstancesObj.CharacterSheetInstances == null || characterSheetInstancesObj.CharacterSheetInstances.Count <= 0)
                         {
-                            AgeGroup = dbModel.CharacterSheet.AgeGroup,
-                            AgeGroupAppearance = dbModel.CharacterSheet.AgeGroupAppearance,
-                            Attractiveness = dbModel.CharacterSheet.Attractiveness,
-                            Behavior = dbModel.CharacterSheet.Behavior,
-                            BirthdayDate = dbModel.CharacterSheet.BirthdayDate,
-                            BodyType = dbModel.CharacterSheet.BodyType,
-                            BreastsSize = dbModel.CharacterSheet.BreastsSize,
-                            AreolasSize = dbModel.CharacterSheet.AreolasSize,
-                            AreolasDetails = dbModel.CharacterSheet.AreolasDetails,
-                            AreolasColor = dbModel.CharacterSheet.AreolasColor,
-                            ClothesPreference = dbModel.CharacterSheet.ClothesPreference,
-                            CombatAffinityAttack = dbModel.CharacterSheet.CombatAffinityAttack,
-                            CombatAffinityDefense = dbModel.CharacterSheet.CombatAffinityDefense,
-                            Dislikes = dbModel.CharacterSheet.Dislikes,
-                            EarShape = dbModel.CharacterSheet.EarShape,
-                            EyeColor = dbModel.CharacterSheet.EyeColor,
-                            Fears = dbModel.CharacterSheet.Fears,
-                            FirstName = dbModel.CharacterSheet.FirstName,
-                            Gender = dbModel.CharacterSheet.Gender,
-                            TeethDetails = dbModel.CharacterSheet.TeethDetails,
-                            NailsColor = dbModel.CharacterSheet.NailsColor,
-                            NailsDetails = dbModel.CharacterSheet.NailsDetails,
-                            Eyebrows = dbModel.CharacterSheet.Eyebrows,
-                            LipsDetails = dbModel.CharacterSheet.LipsDetails,
-                            Genitals = dbModel.CharacterSheet.Genitals,
-                            PenisSize = dbModel.CharacterSheet.PenisSize,
-                            GoalsForNextYear = dbModel.CharacterSheet.GoalsForNextYear,
-                            HairColor = dbModel.CharacterSheet.HairColor,
-                            HairStyle = dbModel.CharacterSheet.HairStyle,
-                            Height = dbModel.CharacterSheet.Height,
-                            Kinks = dbModel.CharacterSheet.Kinks,
-                            LastName = dbModel.CharacterSheet.LastName,
-                            Likes = dbModel.CharacterSheet.Likes,
-                            LongTermGoals = dbModel.CharacterSheet.LongTermGoals,
-                            MagicalEffects = dbModel.CharacterSheet.MagicalEffects,
-                            BodyStatus = dbModel.CharacterSheet.BodyStatus,
-                            Wounds = dbModel.CharacterSheet.Wounds,
-                            Mannerisms = dbModel.CharacterSheet.Mannerisms,
-                            PathfinderAttributesValues = dbModel.CharacterSheet.PathfinderAttributesValues,
-                            PathfinderSkillsValues = dbModel.CharacterSheet.PathfinderSkillsValues,
-                            PersonalityTraits = dbModel.CharacterSheet.PersonalityTraits,
-                            PreferredCombatStyle = dbModel.CharacterSheet.PreferredCombatStyle,
-                            Profession = dbModel.CharacterSheet.Profession,
-                            Race = dbModel.CharacterSheet.Race,
-                            Relationships = dbModel.CharacterSheet.Relationships,
-                            Reputation = dbModel.CharacterSheet.Reputation,
-                            SecretKinks = dbModel.CharacterSheet.SecretKinks,
-                            Secrets = dbModel.CharacterSheet.Secrets,
-                            Sexuality = dbModel.CharacterSheet.Sexuality,
-                            Skills = dbModel.CharacterSheet.Skills,
-                            SkinColor = dbModel.CharacterSheet.SkinColor,
-                            SocialAnxiety = dbModel.CharacterSheet.SocialAnxiety,
-                            SpeechImpairment = dbModel.CharacterSheet.SpeechImpairment,
-                            SpeechPattern = dbModel.CharacterSheet.SpeechPattern,
-                            Weaknesses = dbModel.CharacterSheet.Weaknesses,
-                            WeaponsProficiency = dbModel.CharacterSheet.WeaponsProficiency,
-                            LastInteractionWithPlayer = dbModel.CharacterSheet.LastInteractionWithPlayer,
-                            LatentMoodForNextInteractionWithPlayer = dbModel.CharacterSheet.LatentMoodForNextInteractionWithPlayer,
-                            RecentImportantEvents = dbModel.CharacterSheet.RecentImportantEvents,
-                            Arousal = dbModel.CharacterSheet.Arousal
-                        };
+                            return Task.FromResult(false);
+                        }
 
-                        instance.CharacterSheetId = dbModel.CharacterSheetId;
-                    }
+                        var matchingInstances = characterSheetInstancesObj.CharacterSheetInstances.Where(w => !string.IsNullOrWhiteSpace(w.CharacterId) && w.CharacterId == dbModel.CharacterId && !w.IsDirty).ToList();
+                        matchingInstances.AddRange(characterSheetInstancesObj.CharacterSheetInstances.Where(w => !string.IsNullOrWhiteSpace(w.PersonaId) && w.PersonaId == dbModel.PersonaId && !w.IsDirty));
 
-                    // System fields
-                    characterSheetInstancesObj.LastActivityAtUtc = DateTime.UtcNow;
-                    var result = dbContext.CharacterSheetInstances.Update(characterSheetInstancesObj);
-                    if (result.State != EntityState.Modified)
+                        if (matchingInstances.Count <= 0)
+                        {
+                            return Task.FromResult(false);
+                        }
+
+                        foreach (var instance in matchingInstances)
+                        {
+                            instance.CharacterSheet = new CharacterSheet
+                            {
+                                AgeGroup = dbModel.CharacterSheet.AgeGroup,
+                                AgeGroupAppearance = dbModel.CharacterSheet.AgeGroupAppearance,
+                                Attractiveness = dbModel.CharacterSheet.Attractiveness,
+                                Behavior = dbModel.CharacterSheet.Behavior,
+                                BirthdayDate = dbModel.CharacterSheet.BirthdayDate,
+                                BodyType = dbModel.CharacterSheet.BodyType,
+                                BreastsSize = dbModel.CharacterSheet.BreastsSize,
+                                AreolasSize = dbModel.CharacterSheet.AreolasSize,
+                                AreolasDetails = dbModel.CharacterSheet.AreolasDetails,
+                                AreolasColor = dbModel.CharacterSheet.AreolasColor,
+                                ClothesPreference = dbModel.CharacterSheet.ClothesPreference,
+                                CombatAffinityAttack = dbModel.CharacterSheet.CombatAffinityAttack,
+                                CombatAffinityDefense = dbModel.CharacterSheet.CombatAffinityDefense,
+                                Dislikes = dbModel.CharacterSheet.Dislikes,
+                                EarShape = dbModel.CharacterSheet.EarShape,
+                                EyeColor = dbModel.CharacterSheet.EyeColor,
+                                Fears = dbModel.CharacterSheet.Fears,
+                                FirstName = dbModel.CharacterSheet.FirstName,
+                                Gender = dbModel.CharacterSheet.Gender,
+                                TeethDetails = dbModel.CharacterSheet.TeethDetails,
+                                NailsColor = dbModel.CharacterSheet.NailsColor,
+                                NailsDetails = dbModel.CharacterSheet.NailsDetails,
+                                Eyebrows = dbModel.CharacterSheet.Eyebrows,
+                                LipsDetails = dbModel.CharacterSheet.LipsDetails,
+                                Genitals = dbModel.CharacterSheet.Genitals,
+                                PenisSize = dbModel.CharacterSheet.PenisSize,
+                                GoalsForNextYear = dbModel.CharacterSheet.GoalsForNextYear,
+                                HairColor = dbModel.CharacterSheet.HairColor,
+                                HairStyle = dbModel.CharacterSheet.HairStyle,
+                                Height = dbModel.CharacterSheet.Height,
+                                Kinks = dbModel.CharacterSheet.Kinks,
+                                LastName = dbModel.CharacterSheet.LastName,
+                                Likes = dbModel.CharacterSheet.Likes,
+                                LongTermGoals = dbModel.CharacterSheet.LongTermGoals,
+                                MagicalEffects = dbModel.CharacterSheet.MagicalEffects,
+                                BodyStatus = dbModel.CharacterSheet.BodyStatus,
+                                Wounds = dbModel.CharacterSheet.Wounds,
+                                Mannerisms = dbModel.CharacterSheet.Mannerisms,
+                                PathfinderAttributesValues = dbModel.CharacterSheet.PathfinderAttributesValues,
+                                PathfinderSkillsValues = dbModel.CharacterSheet.PathfinderSkillsValues,
+                                PersonalityTraits = dbModel.CharacterSheet.PersonalityTraits,
+                                PreferredCombatStyle = dbModel.CharacterSheet.PreferredCombatStyle,
+                                Profession = dbModel.CharacterSheet.Profession,
+                                Race = dbModel.CharacterSheet.Race,
+                                Relationships = dbModel.CharacterSheet.Relationships,
+                                Reputation = dbModel.CharacterSheet.Reputation,
+                                SecretKinks = dbModel.CharacterSheet.SecretKinks,
+                                Secrets = dbModel.CharacterSheet.Secrets,
+                                Sexuality = dbModel.CharacterSheet.Sexuality,
+                                Skills = dbModel.CharacterSheet.Skills,
+                                SkinColor = dbModel.CharacterSheet.SkinColor,
+                                SocialAnxiety = dbModel.CharacterSheet.SocialAnxiety,
+                                SpeechImpairment = dbModel.CharacterSheet.SpeechImpairment,
+                                SpeechPattern = dbModel.CharacterSheet.SpeechPattern,
+                                Weaknesses = dbModel.CharacterSheet.Weaknesses,
+                                WeaponsProficiency = dbModel.CharacterSheet.WeaponsProficiency,
+                                LastInteractionWithPlayer = dbModel.CharacterSheet.LastInteractionWithPlayer,
+                                LatentMoodForNextInteractionWithPlayer = dbModel.CharacterSheet.LatentMoodForNextInteractionWithPlayer,
+                                RecentImportantEvents = dbModel.CharacterSheet.RecentImportantEvents,
+                                Arousal = dbModel.CharacterSheet.Arousal
+                            };
+
+                            instance.CharacterSheetId = dbModel.CharacterSheetId;
+                        }
+
+                        hasMatchingInstances = true;
+                        return Task.FromResult(true);
+                    });
+
+                    if (hasMatchingInstances && !isSaved)
                     {
-                        LoggingManager.LogToFile("6b45ca46-206c-4a5d-9b65-b879d4b260c6", $"Error when updating a CharacterSheetInstancesObj. State was [{result.State}]. Result: [{JsonCommonSerializer.SerializeToString(result)}]. dbModel: [{JsonCommonSerializer.SerializeToString(dbModel)}].");
+                        LoggingManager.LogToFile("6b45ca46-206c-4a5d-9b65-b879d4b260c6", $"Error when updating the CharacterSheetInstances of chatId [{chatId}]. dbModel: [{JsonCommonSerializer.SerializeToString(dbModel)}].");
                         return false;
                     }
-
-                    await dbContext.SaveChangesAsync();
                 }
 
                 return true;

@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Collections.Concurrent;
+using System.Text.Json;
 using CohesiveRP.Common.Diagnostics;
 using CohesiveRP.Common.Serialization;
 using CohesiveRP.Storage.Common;
@@ -13,6 +14,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
     public class CharacterSheetInstancesDal : StorageDal, ICharacterSheetInstancesDal
     {
         private readonly IDbContextFactory<StorageDbContext> contextFactory;
+        private readonly ConcurrentDictionary<string, SemaphoreSlim> chatLocks = new();// one lock per chat, serializes every write of that chat's instances row
 
         public CharacterSheetInstancesDal(JsonSerializerOptions jsonSerializerOptions, IDbContextFactory<StorageDbContext> contextFactory) : base(jsonSerializerOptions)
         {
@@ -91,6 +93,66 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
         }
 
         public async Task<bool> UpdateCharacterSheetsInstanceAsync(CharacterSheetInstancesDbModel dbModel)
+        {
+            if (dbModel == null || string.IsNullOrWhiteSpace(dbModel.ChatId))
+            {
+                return false;
+            }
+
+            var chatLock = GetChatLock(dbModel.ChatId);
+            await chatLock.WaitAsync();
+            try
+            {
+                return await SaveCharacterSheetsInstanceAsync(dbModel);
+            } finally
+            {
+                chatLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// Reads the chat's instances row, lets the mutator change it, then saves it, all under the chat's lock so concurrent writers cannot overwrite each other.
+        /// The mutator returns true to save, false to skip the save. Returns true only when the row was saved.
+        /// The mutator must not call another write method of this DAL for the same chat (the lock is not re-entrant), and should not wait on slow work.
+        /// </summary>
+        public async Task<bool> MutateCharacterSheetInstancesAsync(string chatId, Func<CharacterSheetInstancesDbModel, Task<bool>> mutator)
+        {
+            if (string.IsNullOrWhiteSpace(chatId) || mutator == null)
+            {
+                return false;
+            }
+
+            var chatLock = GetChatLock(chatId);
+            await chatLock.WaitAsync();
+            try
+            {
+                var dbModel = await GetCharacterSheetsInstanceByChatIdAsync(chatId);
+                if (dbModel == null)
+                {
+                    LoggingManager.LogToFile("c2f6a1d4-5b7e-4e39-9a08-3d1b6f7e4c52", $"CharacterSheetInstances tethered to chatId [{chatId}] to mutate wasn't found in storage.");
+                    return false;
+                }
+
+                if (!await mutator(dbModel))
+                {
+                    return false;
+                }
+
+                return await SaveCharacterSheetsInstanceAsync(dbModel);
+            } catch (Exception ex)
+            {
+                LoggingManager.LogToFile("8e3b7c10-2f4a-4d65-b1c9-6a0e5d9f3b27", $"Error when mutating CharacterSheetInstances of chatId [{chatId}].", ex);
+                return false;
+            } finally
+            {
+                chatLock.Release();
+            }
+        }
+
+        private SemaphoreSlim GetChatLock(string chatId) => chatLocks.GetOrAdd(chatId, _ => new SemaphoreSlim(1, 1));
+
+        // Saves the whole instances row. Callers must already hold the chat's lock.
+        private async Task<bool> SaveCharacterSheetsInstanceAsync(CharacterSheetInstancesDbModel dbModel)
         {
             try
             {
@@ -197,20 +259,23 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             try
             {
                 using var dbContext = await contextFactory.CreateDbContextAsync();
-                var characterSheetInstances = dbContext.CharacterSheetInstances.AsNoTracking().AsEnumerable().Where(w => w.CharacterSheetInstances.Any(c => c != null && c.CharacterSheetId == dbModel.CharacterSheetId));
+                string chatId = dbContext.CharacterSheetInstances.AsNoTracking().AsEnumerable()
+                    .Where(w => w.CharacterSheetInstances.Any(c => c != null && c.CharacterSheetId == dbModel.CharacterSheetId))
+                    .Select(s => s.ChatId)
+                    .FirstOrDefault();
 
-                if (characterSheetInstances == null || !characterSheetInstances.Any())
+                if (chatId == null)
                 {
                     return false;
                 }
 
-                foreach (var characterSheetInstance in characterSheetInstances)
+                // TODO: only the first matching chat is cleaned (kept as it was), the instances of the other chats are left behind.
+                // The row is re-read and saved inside the chat's lock so a concurrent writer cannot be overwritten.
+                return await MutateCharacterSheetInstancesAsync(chatId, characterSheetInstancesDbModel =>
                 {
-                    characterSheetInstance.CharacterSheetInstances.RemoveAll(c => c == null || c.CharacterSheetId == dbModel.CharacterSheetId);
-                    return await UpdateCharacterSheetsInstanceAsync(characterSheetInstance);
-                }
-
-                return true;
+                    characterSheetInstancesDbModel.CharacterSheetInstances.RemoveAll(c => c == null || c.CharacterSheetId == dbModel.CharacterSheetId);
+                    return Task.FromResult(true);
+                });
             } catch (Exception ex)
             {
                 LoggingManager.LogToFile("b18d171b-f3bd-4514-a2a2-7ef2db8322f1", $"Error when querying pending queries on table CharacterSheetInstances.", ex);

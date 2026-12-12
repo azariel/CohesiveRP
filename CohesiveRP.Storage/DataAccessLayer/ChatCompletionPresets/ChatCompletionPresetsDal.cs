@@ -79,6 +79,9 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                 // and the other slow-changing CharacterSheetInstance fields, outputting only the diff.
                 dbContext.ChatCompletionPresets.Add(CharacterStatusUpdateCompletionPresetInjector.InjectPreset());
 
+                // Per character memory of how it sees the other characters and the player (recent interactions, mood, defining moments)
+                dbContext.ChatCompletionPresets.Add(CharacterRelationshipUpdateCompletionPresetInjector.InjectPreset());
+
                 // Give a description in the chat about how the player reacts to the other characters rolls
                 dbContext.ChatCompletionPresets.Add(SkillChecksDescriptorCompletionPresetInjector.InjectPreset());
 
@@ -87,6 +90,13 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
 
                 dbContext.SaveChanges();
                 return;
+            }
+
+            // Existing database: the seed above only runs on an empty table, so add the presets introduced afterwards
+            if (!dbContext.ChatCompletionPresets.Any(a => a.ChatCompletionPresetId == StorageConstants.DEFAULT_CHARACTER_RELATIONSHIP_UPDATE_COMPLETION_PRESET))
+            {
+                dbContext.ChatCompletionPresets.Add(CharacterRelationshipUpdateCompletionPresetInjector.InjectPreset());
+                dbContext.SaveChanges();
             }
         }
 

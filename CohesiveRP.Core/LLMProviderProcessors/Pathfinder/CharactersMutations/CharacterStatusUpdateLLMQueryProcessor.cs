@@ -133,72 +133,73 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations
                 string responseJson = LLMResponseParser.ParseOnlyJson(messages.First().Content);
                 CharacterStatusUpdateLLMResponse response = JsonCommonSerializer.DeserializeFromString<CharacterStatusUpdateLLMResponse>(responseJson);
 
-                var characterSheetInstancesObj = await storageService.GetCharacterSheetsInstanceByChatIdAsync(backgroundQueryDbModel.ChatId);
-                if (characterSheetInstancesObj?.CharacterSheetInstances == null || characterSheetInstancesObj.CharacterSheetInstances.Count <= 0)
+                // Read and write the instances row inside the chat's lock so a concurrent writer cannot be overwritten
+                bool hasInstances = false;
+                bool updateResult = await storageService.MutateCharacterSheetInstancesAsync(backgroundQueryDbModel.ChatId, characterSheetInstancesObj =>
+                {
+                    if (characterSheetInstancesObj?.CharacterSheetInstances == null || characterSheetInstancesObj.CharacterSheetInstances.Count <= 0)
+                    {
+                        return Task.FromResult(false);
+                    }
+
+                    hasInstances = true;
+
+                    List<CharacterSheetInstance> checkedInstances = characterSheetInstancesObj.CharacterSheetInstances
+                        .Where(w => linkValue.CharacterSheetInstanceIds.Contains(w.CharacterSheetInstanceId) && w.CharacterSheet != null)
+                        .ToList();
+
+                    // Visibility only -> confirms the matching below already discards these safely; this just tells us
+                    // how often the model still ignores the <characters_to_check> scope restriction in the prompt.
+                    int outOfScopeCount = response?.CharacterUpdates?.Count(u => !checkedInstances.Any(ci => FindInstanceByName(new List<CharacterSheetInstance> { ci }, u.CharacterName) != null)) ?? 0;
+                    if (outOfScopeCount > 0)
+                    {
+                        LoggingManager.LogToFile("9a4c1e7b-3d6f-4b2a-8e91-7c5a0d9f2b3e", $"CharacterStatusUpdate LLM response included [{outOfScopeCount}] out-of-scope character update(s) for backgroundTask [{backgroundQueryDbModel.BackgroundQueryId}]; discarding as usual.");
+                    }
+
+                    foreach (var instance in checkedInstances)
+                    {
+                        var update = response?.CharacterUpdates?.FirstOrDefault(f => FindInstanceByName(new List<CharacterSheetInstance> { instance }, f.CharacterName) != null);
+
+                        if (update != null)
+                        {
+                            instance.CharacterSheet.MagicalEffects = ApplyEffectDiff(instance.CharacterSheet.MagicalEffects, update.MagicalEffectsToAdd, update.MagicalEffectsToRemove);
+                            instance.CharacterSheet.BodyStatus = ApplyEffectDiff(instance.CharacterSheet.BodyStatus, update.BodyStatusToAdd, update.BodyStatusToRemove);
+                            instance.CharacterSheet.Wounds = ApplyEffectDiff(instance.CharacterSheet.Wounds, update.WoundsToAdd, update.WoundsToRemove);
+                            instance.CharacterSheet.GoalsForNextYear = ApplyStringListDiff(instance.CharacterSheet.GoalsForNextYear, update.GoalsForNextYearToAdd, update.GoalsForNextYearToRemove);
+                            instance.CharacterSheet.Relationships = ApplyStringListDiff(instance.CharacterSheet.Relationships, update.RelationshipsToAdd, update.RelationshipsToRemove);
+
+                            if (!string.IsNullOrWhiteSpace(update.Profession))
+                            {
+                                instance.CharacterSheet.Profession = update.Profession;
+                            }
+
+                            if (update.Arousal != null && update.Arousal >= 0 && update.Arousal <= 100)
+                            {
+                                instance.CharacterSheet.Arousal = update.Arousal.Value;
+                            }
+
+                            update.RecentImportantEventsToAdd ??= Array.Empty<string>();
+                            update.RecentImportantEventsToRemove ??= Array.Empty<string>();
+
+                            if (update.RecentImportantEventsToAdd.Length > 0 || update.RecentImportantEventsToRemove.Length > 0)
+                            {
+                                instance.CharacterSheet.RecentImportantEvents = ApplyStringListDiff(instance.CharacterSheet.RecentImportantEvents, update.RecentImportantEventsToAdd, update.RecentImportantEventsToRemove);
+                            }
+                        }
+
+                        // Whether or not this character had changes, it was checked this cycle: advance its checkpoint and protect it from blueprint overwrite
+                        instance.IsDirty = true;
+                        instance.LastStatusCheckMessageId = linkValue.LastIncludedMessageId;
+                    }
+
+                    return Task.FromResult(true);
+                });
+                if (!hasInstances)
                 {
                     backgroundQueryDbModel.Status = BackgroundQueryStatus.Error;
                     return false;
                 }
 
-                List<CharacterSheetInstance> checkedInstances = characterSheetInstancesObj.CharacterSheetInstances
-                    .Where(w => linkValue.CharacterSheetInstanceIds.Contains(w.CharacterSheetInstanceId) && w.CharacterSheet != null)
-                    .ToList();
-
-                // Visibility only -> confirms the matching below already discards these safely; this just tells us
-                // how often the model still ignores the <characters_to_check> scope restriction in the prompt.
-                int outOfScopeCount = response?.CharacterUpdates?.Count(u => !checkedInstances.Any(ci => FindInstanceByName(new List<CharacterSheetInstance> { ci }, u.CharacterName) != null)) ?? 0;
-                if (outOfScopeCount > 0)
-                {
-                    LoggingManager.LogToFile("9a4c1e7b-3d6f-4b2a-8e91-7c5a0d9f2b3e", $"CharacterStatusUpdate LLM response included [{outOfScopeCount}] out-of-scope character update(s) for backgroundTask [{backgroundQueryDbModel.BackgroundQueryId}]; discarding as usual.");
-                }
-
-                foreach (var instance in checkedInstances)
-                {
-                    var update = response?.CharacterUpdates?.FirstOrDefault(f => FindInstanceByName(new List<CharacterSheetInstance> { instance }, f.CharacterName) != null);
-
-                    if (update != null)
-                    {
-                        instance.CharacterSheet.MagicalEffects = ApplyEffectDiff(instance.CharacterSheet.MagicalEffects, update.MagicalEffectsToAdd, update.MagicalEffectsToRemove);
-                        instance.CharacterSheet.BodyStatus = ApplyEffectDiff(instance.CharacterSheet.BodyStatus, update.BodyStatusToAdd, update.BodyStatusToRemove);
-                        instance.CharacterSheet.Wounds = ApplyEffectDiff(instance.CharacterSheet.Wounds, update.WoundsToAdd, update.WoundsToRemove);
-                        instance.CharacterSheet.GoalsForNextYear = ApplyStringListDiff(instance.CharacterSheet.GoalsForNextYear, update.GoalsForNextYearToAdd, update.GoalsForNextYearToRemove);
-                        instance.CharacterSheet.Relationships = ApplyStringListDiff(instance.CharacterSheet.Relationships, update.RelationshipsToAdd, update.RelationshipsToRemove);
-
-                        if (!string.IsNullOrWhiteSpace(update.Profession))
-                        {
-                            instance.CharacterSheet.Profession = update.Profession;
-                        }
-
-                        if (update.Arousal != null && update.Arousal >= 0 && update.Arousal <= 100)
-                        {
-                            instance.CharacterSheet.Arousal = update.Arousal.Value;
-                        }
-
-                        if (!string.IsNullOrWhiteSpace(update.LastInteractionWithPlayer))
-                        {
-                            instance.CharacterSheet.LastInteractionWithPlayer = update.LastInteractionWithPlayer;
-                        }
-
-                        if (!string.IsNullOrWhiteSpace(update.LatentMoodForNextInteractionWithPlayer))
-                        {
-                            instance.CharacterSheet.LatentMoodForNextInteractionWithPlayer = update.LatentMoodForNextInteractionWithPlayer;
-                        }
-
-                        update.RecentImportantEventsToAdd ??= Array.Empty<string>();
-                        update.RecentImportantEventsToRemove ??= Array.Empty<string>();
-
-                        if (update.RecentImportantEventsToAdd.Length > 0 || update.RecentImportantEventsToRemove.Length > 0)
-                        {
-                            instance.CharacterSheet.RecentImportantEvents = ApplyStringListDiff(instance.CharacterSheet.RecentImportantEvents, update.RecentImportantEventsToAdd, update.RecentImportantEventsToRemove);
-                        }
-                    }
-
-                    // Whether or not this character had changes, it was checked this cycle: advance its checkpoint and protect it from blueprint overwrite
-                    instance.IsDirty = true;
-                    instance.LastStatusCheckMessageId = linkValue.LastIncludedMessageId;
-                }
-
-                bool updateResult = await storageService.UpdateCharacterSheetsInstanceAsync(characterSheetInstancesObj);
                 if (!updateResult)
                 {
                     LoggingManager.LogToFile("6f1e9c2a-7d4b-4a8e-9f3c-1a5d8b6e2f70", $"Couldn't complete backgroundTask [{backgroundQueryDbModel.BackgroundQueryId}] of Type [{tag}]. Couldn't update characterSheetInstances tied to chatId [{backgroundQueryDbModel.ChatId}] in storage.");

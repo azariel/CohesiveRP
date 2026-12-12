@@ -192,10 +192,6 @@ namespace CohesiveRP.Core.LLMProviderProcessors.SceneTracker
             if (sceneTrackerDbModel == null)
                 return;
 
-            var characterSheetInstancesObj = await storageService.GetCharacterSheetsInstanceByChatIdAsync(sceneTrackerDbModel.ChatId);
-            if (characterSheetInstancesObj?.CharacterSheetInstances == null || characterSheetInstancesObj.CharacterSheetInstances.Count <= 0)
-                return;
-
             // Needed to evaluate the message-count threshold against the SAME "stable" (non-mutable-tail) boundary
             // the builder itself will use, instead of approximating it with a per-cycle counter alone.
             var hotMessagesDbModel = await storageService.GetAllHotMessagesAsync(sceneTrackerDbModel.ChatId);
@@ -208,89 +204,214 @@ namespace CohesiveRP.Core.LLMProviderProcessors.SceneTracker
 
             var namesInScene = GetAllCharacterNamesFromSceneTracker(visualSceneTracker);
             List<CharacterStatusUpdateTarget> targetsNeedingUpdate = new();
-            bool anyChange = false;
+            List<string> relationshipUpdateOwnerIds = new();
 
-            foreach (var instance in characterSheetInstancesObj.CharacterSheetInstances.Where(w => w.CharacterSheet != null))
+            // Read and write the instances row inside the chat's lock so a concurrent writer cannot be overwritten
+            await storageService.MutateCharacterSheetInstancesAsync(sceneTrackerDbModel.ChatId, characterSheetInstancesObj =>
             {
-                bool inScene = namesInScene.Any(n => CharacterSheetInstanceHelper.FindCharacterSheetInstanceFromCharacterName(new List<CharacterSheetInstance> { instance }, n) != null);
-
-                if (inScene)
+                if (characterSheetInstancesObj?.CharacterSheetInstances == null || characterSheetInstancesObj.CharacterSheetInstances.Count <= 0)
                 {
-                    instance.ConsecutiveMessagesAbsentFromScene = 0;
-                    instance.ConsecutiveMessagesInScene++;
-                    anyChange = true;
+                    return Task.FromResult(false);
+                }
 
-                    // The cycle counter is just an outer "don't bother checking yet" gate — a cycle can bundle a
-                    // variable number of raw messages, so once the gate opens we verify against the REAL stable
-                    // message count since checkpoint. This guarantees the builder's window won't come back empty
-                    // (still fully inside the tail buffer), and avoids wasting an LLM call that couldn't advance
-                    // the checkpoint anyway.
-                    if (instance.ConsecutiveMessagesInScene >= CharacterStatusUpdateConstants.CHARACTER_STATUS_UPDATE_MESSAGE_THRESHOLD)
+                bool anyChange = false;
+
+                foreach (var instance in characterSheetInstancesObj.CharacterSheetInstances.Where(w => w.CharacterSheet != null))
+                {
+                    bool inScene = namesInScene.Any(n => CharacterSheetInstanceHelper.FindCharacterSheetInstanceFromCharacterName(new List<CharacterSheetInstance> { instance }, n) != null);
+
+                    anyChange |= UpdatePresence(instance, inScene, currentMessageId, ResolveIndex);
+
+                    if (IsRelationshipUpdateDue(instance, stableMessageCount, ResolveIndex))
                     {
-                        int checkpointIndex = Math.Max(ResolveIndex(instance.LastStatusCheckMessageId), ResolveIndex(instance.LastConfirmedAbsentMessageId));
-                        int newStableMessagesSinceCheckpoint = stableMessageCount - (checkpointIndex + 1);
+                        relationshipUpdateOwnerIds.Add(instance.CharacterSheetInstanceId);
+                    }
 
-                        if (newStableMessagesSinceCheckpoint > 0)
+                    if (inScene)
+                    {
+                        instance.ConsecutiveMessagesAbsentFromScene = 0;
+                        instance.ConsecutiveMessagesInScene++;
+                        anyChange = true;
+
+                        // The cycle counter is just an outer "don't bother checking yet" gate — a cycle can bundle a
+                        // variable number of raw messages, so once the gate opens we verify against the REAL stable
+                        // message count since checkpoint. This guarantees the builder's window won't come back empty
+                        // (still fully inside the tail buffer), and avoids wasting an LLM call that couldn't advance
+                        // the checkpoint anyway.
+                        if (instance.ConsecutiveMessagesInScene >= CharacterStatusUpdateConstants.CHARACTER_STATUS_UPDATE_MESSAGE_THRESHOLD)
                         {
-                            targetsNeedingUpdate.Add(new CharacterStatusUpdateTarget
+                            int checkpointIndex = Math.Max(ResolveIndex(instance.LastStatusCheckMessageId), ResolveIndex(instance.LastConfirmedAbsentMessageId));
+                            int newStableMessagesSinceCheckpoint = stableMessageCount - (checkpointIndex + 1);
+
+                            if (newStableMessagesSinceCheckpoint > 0)
                             {
-                                CharacterSheetInstanceId = instance.CharacterSheetInstanceId,
-                                LastStatusCheckMessageId = instance.LastStatusCheckMessageId,
-                                LastConfirmedAbsentMessageId = instance.LastConfirmedAbsentMessageId,
-                            });
+                                targetsNeedingUpdate.Add(new CharacterStatusUpdateTarget
+                                {
+                                    CharacterSheetInstanceId = instance.CharacterSheetInstanceId,
+                                    LastStatusCheckMessageId = instance.LastStatusCheckMessageId,
+                                    LastConfirmedAbsentMessageId = instance.LastConfirmedAbsentMessageId,
+                                });
+
+                                instance.ConsecutiveMessagesInScene = 0;
+                            }
+                            // else: the buffer hasn't released any new stable content yet — leave the counter elevated
+                            // and re-check next cycle instead of restarting a fresh wait.
+                        }
+                    } else if (instance.ConsecutiveMessagesInScene > 0)
+                    {
+                        // The sceneTracker only tracks its most important characters per cycle, so one missed cycle is
+                        // expected flicker, not a real exit. Require a run of consecutive absent cycles before
+                        // finalizing this as a genuine departure.
+                        instance.ConsecutiveMessagesAbsentFromScene++;
+                        anyChange = true;
+
+                        if (instance.ConsecutiveMessagesAbsentFromScene >= CharacterStatusUpdateConstants.RECENT_ACTIVITY_STABILITY_WINDOW)
+                        {
+                            int checkpointIndex = Math.Max(ResolveIndex(instance.LastStatusCheckMessageId), ResolveIndex(instance.LastConfirmedAbsentMessageId));
+                            int newStableMessagesSinceCheckpoint = stableMessageCount - (checkpointIndex + 1);
+
+                            if (newStableMessagesSinceCheckpoint > 0)
+                            {
+                                targetsNeedingUpdate.Add(new CharacterStatusUpdateTarget
+                                {
+                                    CharacterSheetInstanceId = instance.CharacterSheetInstanceId,
+                                    LastStatusCheckMessageId = instance.LastStatusCheckMessageId,
+                                    LastConfirmedAbsentMessageId = instance.LastConfirmedAbsentMessageId,
+                                });
+                            }
+                            // else: rare — the character's entire presence session was still inside the tail buffer at
+                            // the moment departure got confirmed. Nothing to analyze; still finalize the departure below.
 
                             instance.ConsecutiveMessagesInScene = 0;
+                            instance.ConsecutiveMessagesAbsentFromScene = 0;
+                            instance.LastConfirmedAbsentMessageId = currentMessageId;
                         }
-                        // else: the buffer hasn't released any new stable content yet — leave the counter elevated
-                        // and re-check next cycle instead of restarting a fresh wait.
-                    }
-                } else if (instance.ConsecutiveMessagesInScene > 0)
-                {
-                    // The sceneTracker only tracks its most important characters per cycle, so one missed cycle is
-                    // expected flicker, not a real exit. Require a run of consecutive absent cycles before
-                    // finalizing this as a genuine departure.
-                    instance.ConsecutiveMessagesAbsentFromScene++;
-                    anyChange = true;
-
-                    if (instance.ConsecutiveMessagesAbsentFromScene >= CharacterStatusUpdateConstants.RECENT_ACTIVITY_STABILITY_WINDOW)
+                    } else if (instance.ConsecutiveMessagesAbsentFromScene == 0)
                     {
-                        int checkpointIndex = Math.Max(ResolveIndex(instance.LastStatusCheckMessageId), ResolveIndex(instance.LastConfirmedAbsentMessageId));
-                        int newStableMessagesSinceCheckpoint = stableMessageCount - (checkpointIndex + 1);
-
-                        if (newStableMessagesSinceCheckpoint > 0)
-                        {
-                            targetsNeedingUpdate.Add(new CharacterStatusUpdateTarget
-                            {
-                                CharacterSheetInstanceId = instance.CharacterSheetInstanceId,
-                                LastStatusCheckMessageId = instance.LastStatusCheckMessageId,
-                                LastConfirmedAbsentMessageId = instance.LastConfirmedAbsentMessageId,
-                            });
-                        }
-                        // else: rare — the character's entire presence session was still inside the tail buffer at
-                        // the moment departure got confirmed. Nothing to analyze; still finalize the departure below.
-
-                        instance.ConsecutiveMessagesInScene = 0;
-                        instance.ConsecutiveMessagesAbsentFromScene = 0;
+                        // Steady-state absence: keep the checkpoint fresh so a future return doesn't pull in messages
+                        // from a scene (possibly hundreds of messages back) this character wasn't part of.
                         instance.LastConfirmedAbsentMessageId = currentMessageId;
+                        anyChange = true;
                     }
-                } else if (instance.ConsecutiveMessagesAbsentFromScene == 0)
-                {
-                    // Steady-state absence: keep the checkpoint fresh so a future return doesn't pull in messages
-                    // from a scene (possibly hundreds of messages back) this character wasn't part of.
-                    instance.LastConfirmedAbsentMessageId = currentMessageId;
-                    anyChange = true;
                 }
-            }
 
-            if (anyChange)
-            {
-                await storageService.UpdateCharacterSheetsInstanceAsync(characterSheetInstancesObj);
-            }
+                return Task.FromResult(anyChange);
+            });
 
             if (targetsNeedingUpdate.Count > 0)
             {
                 await QueueCharacterStatusUpdateAsync(sceneTrackerDbModel.ChatId, targetsNeedingUpdate);
             }
+
+            await QueueCharacterRelationshipUpdatesAsync(sceneTrackerDbModel.ChatId, relationshipUpdateOwnerIds);
+        }
+
+        /// <summary>
+        /// A character in the scene is due when enough new stable messages piled up since its relationship window start.
+        /// A character who left is due as long as it was seen in a message after its checkpoint. This is derived from the stored
+        /// state each time, so it never drifts from the messages and no exit is lost when a query was already running.
+        /// </summary>
+        private static bool IsRelationshipUpdateDue(CharacterSheetInstance instance, int stableMessageCount, Func<string, int> resolveIndex)
+        {
+            // Only characters have relationship memories, the persona instance has no character id
+            if (string.IsNullOrWhiteSpace(instance.CharacterId))
+            {
+                return false;
+            }
+
+            int startIndex = CharacterRelationshipWindow.GetStartIndex(instance, resolveIndex);
+            if (instance.IsPresentInScene)
+            {
+                return stableMessageCount - startIndex >= CharacterRelationshipConstants.RELATIONSHIP_UPDATE_MESSAGE_THRESHOLD;
+            }
+
+            // Never seen (or no longer among the hot messages) resolves to -1: nothing to analyze
+            return resolveIndex(instance.LastSeenInSceneMessageId) >= startIndex;
+        }
+
+        /// <summary>
+        /// One query per character, skipped for a character that already has one waiting or running, since that query reads its window when it runs.
+        /// </summary>
+        private async Task QueueCharacterRelationshipUpdatesAsync(string chatId, List<string> ownerInstanceIds)
+        {
+            if (ownerInstanceIds.Count <= 0)
+            {
+                return;
+            }
+
+            var waitingQueries = await storageService.GetPendingOrProcessingBackgroundQueryAsync() ?? [];
+            HashSet<string> ownersAlreadyQueued = waitingQueries
+                .Where(w => w.ChatId == chatId && w.Tags != null && w.Tags.Contains(BackgroundQuerySystemTags.characterRelationshipUpdate.ToString()) && !string.IsNullOrWhiteSpace(w.LinkedId))
+                .Select(s => JsonCommonSerializer.DeserializeFromString<CharacterRelationshipUpdateLinks>(s.LinkedId)?.CharacterSheetInstanceId)
+                .Where(w => !string.IsNullOrWhiteSpace(w))
+                .ToHashSet();
+
+            foreach (string ownerInstanceId in ownerInstanceIds.Where(w => !ownersAlreadyQueued.Contains(w)))
+            {
+                CreateBackgroundQueryQueryModel queryModel = new()
+                {
+                    ChatId = chatId,
+                    Priority = BackgroundQueryPriority.Lowest,
+                    LinkedId = JsonCommonSerializer.SerializeToString(new CharacterRelationshipUpdateLinks { CharacterSheetInstanceId = ownerInstanceId }),
+                    Tags = [BackgroundQuerySystemTags.characterRelationshipUpdate.ToString()],
+                    DependenciesTags = [
+                        BackgroundQuerySystemTags.main.ToString(),
+                        BackgroundQuerySystemTags.charactersCohesionEnforcement.ToString(),
+                        BackgroundQuerySystemTags.reflection.ToString(),
+                        BackgroundQuerySystemTags.relevantSummaries.ToString(),
+                        BackgroundQuerySystemTags.sceneTracker.ToString(),
+                        BackgroundQuerySystemTags.skillChecksInitiator.ToString(),
+                        BackgroundQuerySystemTags.characterStatusUpdate.ToString(),
+                    ],
+                };
+
+                await storageService.AddBackgroundQueryAsync(queryModel);
+            }
+        }
+
+        /// <summary>
+        /// Persists a character's entry into and exit from the scene, independently of the status update counters.
+        /// Safe to run several times for the same message. Returns true when the instance changed.
+        /// </summary>
+        private static bool UpdatePresence(CharacterSheetInstance instance, bool inScene, string currentMessageId, Func<string, int> resolveIndex)
+        {
+            if (inScene)
+            {
+                bool changed = instance.LastSeenInSceneMessageId != currentMessageId;
+                instance.LastSeenInSceneMessageId = currentMessageId;
+
+                if (!instance.IsPresentInScene)
+                {
+                    instance.IsPresentInScene = true;
+                    instance.EnteredSceneAtMessageId = currentMessageId;
+                    changed = true;
+                    LoggingManager.LogToFile("a3c71f5e-4d28-4b96-8e0a-92f6d1b5c384", $"Character [{instance.CharacterSheet?.FirstName}] entered the scene at message [{currentMessageId}].", logVerbosity: LoggingManager.LogVerbosity.Verbose);
+                }
+
+                return changed;
+            }
+
+            if (!instance.IsPresentInScene)
+            {
+                return false;
+            }
+
+            int currentIndex = resolveIndex(currentMessageId);
+            if (currentIndex < 0)
+            {
+                return false;
+            }
+
+            // A last-seen message that is no longer among the hot messages is far behind, so the exit is confirmed
+            int lastSeenIndex = resolveIndex(instance.LastSeenInSceneMessageId);
+            if (lastSeenIndex >= 0 && currentIndex - lastSeenIndex < CharacterRelationshipConstants.PRESENCE_EXIT_MESSAGE_DISTANCE)
+            {
+                return false;
+            }
+
+            instance.IsPresentInScene = false;
+            LoggingManager.LogToFile("d94b06e2-7a1c-43f8-b5d3-0c8e2f71a96b", $"Character [{instance.CharacterSheet?.FirstName}] left the scene at message [{currentMessageId}], last seen at message [{instance.LastSeenInSceneMessageId}] ({(lastSeenIndex >= 0 ? currentIndex - lastSeenIndex : -1)} messages ago, -1 when no longer in the hot messages).", logVerbosity: LoggingManager.LogVerbosity.Verbose);
+            return true;
         }
 
         private async Task QueueCharacterStatusUpdateAsync(string chatId, List<CharacterStatusUpdateTarget> targets)

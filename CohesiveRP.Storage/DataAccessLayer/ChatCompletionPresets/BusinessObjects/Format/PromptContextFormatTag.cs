@@ -42,5 +42,6 @@
         ProseValidationEdition = 37,
         StyleValidationEdition = 38,
         CharacterCardRefinementInput = 39,
+        CharacterRelationshipUpdateInstructions = 40,
     }
 }

@@ -57,8 +57,20 @@ public class UpdateCharacterSheetInstanceWorkflow : IUpdateCharacterSheetInstanc
             };
         }
 
-        existingCharacterSheetInstanceToUpdate.CharacterSheet = requestDto.CharacterSheet;
-        bool result = await storageService.UpdateCharacterSheetsInstanceAsync(existingCharacterSheetInstance);
+        // Replace the sheet on a fresh read of the row, inside the chat's lock, so a concurrent writer cannot be overwritten
+        bool result = await storageService.MutateCharacterSheetInstancesAsync(requestDto.ChatId, freshCharacterSheetInstances =>
+        {
+            var freshCharacterSheetInstanceToUpdate = freshCharacterSheetInstances.CharacterSheetInstances?.FirstOrDefault(f => f.CharacterId == requestDto.CharacterId && f.CharacterSheetInstanceId == requestDto.CharacterSheetInstanceId);
+            if (freshCharacterSheetInstanceToUpdate == null)
+            {
+                return Task.FromResult(false);
+            }
+
+            freshCharacterSheetInstanceToUpdate.CharacterSheet = requestDto.CharacterSheet;
+            existingCharacterSheetInstanceToUpdate = freshCharacterSheetInstanceToUpdate;
+            return Task.FromResult(true);
+        });
+
         if (!result)
         {
             return new WebApiException
