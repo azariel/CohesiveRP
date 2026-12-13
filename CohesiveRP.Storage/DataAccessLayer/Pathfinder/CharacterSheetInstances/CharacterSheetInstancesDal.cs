@@ -61,8 +61,16 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
 
         public async Task<CharacterSheetInstancesDbModel> GetCharacterSheetsInstanceByChatIdAsync(string chatId)
         {
-            var characters = await GetCharacterSheetInstancesByFuncAsync(f => f.ChatId == chatId);
-            return characters?.FirstOrDefault();
+            try
+            {
+                // Filtered by the database, the whole table is not loaded for one chat
+                using var dbContext = await contextFactory.CreateDbContextAsync();
+                return await dbContext.CharacterSheetInstances.AsNoTracking().FirstOrDefaultAsync(f => f.ChatId == chatId);
+            } catch (Exception ex)
+            {
+                LoggingManager.LogToFile("2c9e5b71-d4a8-4f36-b07c-8e1a3d6f9b05", $"Error when querying Db on table CharacterSheetInstances by chatId.", ex);
+                return null;
+            }
         }
 
         public async Task<CharacterSheetInstancesDbModel> AddCharacterSheetsInstanceAsync(CharacterSheetInstancesDbModel dbModel)

@@ -12,6 +12,7 @@ using CohesiveRP.Core.Services.Summary;
 using CohesiveRP.Storage.DataAccessLayer.AIQueries;
 using CohesiveRP.Storage.DataAccessLayer.BackgroundQueries.BusinessObjects;
 using CohesiveRP.Storage.DataAccessLayer.Chats;
+using CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations;
 using CohesiveRP.Storage.DataAccessLayer.Pathfinder.CharacterSheetInstances.BusinessObjects;
 using CohesiveRP.Storage.DataAccessLayer.Pathfinder.ChatCharactersRolls.BusinessObjects;
 using CohesiveRP.Storage.QueryModels.BackgroundQuery;
@@ -113,14 +114,11 @@ namespace CohesiveRP.Core.LLMProviderProcessors.DynamicCharacterCreator
                             newCharacterName.Equals(w.CharacterSheet.FirstName, StringComparison.InvariantCultureIgnoreCase) ||
                             newCharacterName.Equals(w.CharacterSheet.LastName, StringComparison.InvariantCultureIgnoreCase) ||
                             newCharacterName.Equals($"{w.CharacterSheet.FirstName.ToLowerInvariant()} {w.CharacterSheet.LastName?.ToLowerInvariant()}", StringComparison.InvariantCultureIgnoreCase)
-                        ));
+                        )).ToList();
 
-                    if (characterSheetsToRemove.Any())
+                    foreach (var characterSheetInstanceToRemove in characterSheetsToRemove)
                     {
-                        foreach (var characterSheetInstanceToRemove in characterSheetsToRemove)
-                        {
-                            currentCharacterSheetsInstancesInChat.CharacterSheetInstances.Remove(characterSheetInstanceToRemove);
-                        }
+                        currentCharacterSheetsInstancesInChat.CharacterSheetInstances.Remove(characterSheetInstanceToRemove);
                     }
 
                     if(string.IsNullOrWhiteSpace(characterSheetFromLLMApiResponse.PenisSize) && 
@@ -199,6 +197,11 @@ namespace CohesiveRP.Core.LLMProviderProcessors.DynamicCharacterCreator
                             Arousal = characterSheetFromLLMApiResponse.Arousal,
                         }
                     });
+
+                    // The replaced placeholder keeps what the story built on it (relationships, scene presence)
+                    CharacterSheetInstanceStateCarryOver.Copy(
+                        characterSheetsToRemove.FirstOrDefault(f => f.CharacterId == links.CharacterId) ?? characterSheetsToRemove.FirstOrDefault(),
+                        currentCharacterSheetsInstancesInChat.CharacterSheetInstances.Last());
 
                     return Task.FromResult(true);
                 });

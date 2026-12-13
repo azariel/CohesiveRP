@@ -29,6 +29,9 @@ namespace CohesiveRP.Storage.WebApi.Controllers
         
         private IGetCharacterSheetInstanceWorkflow getCharacterSheetInstanceWorkflow;
         private IUpdateCharacterSheetInstanceWorkflow updateCharacterSheetInstanceWorkflow;
+        private IGetCharacterRelationshipsWorkflow getCharacterRelationshipsWorkflow;
+        private IUpdateCharacterRelationshipWorkflow updateCharacterRelationshipWorkflow;
+        private IDeleteCharacterRelationshipWorkflow deleteCharacterRelationshipWorkflow;
 
         public CharactersController(
             IGetAllCharactersWorkflow getAllCharactersWorkflow,
@@ -45,7 +48,10 @@ namespace CohesiveRP.Storage.WebApi.Controllers
             IExportCharacterCardWorkflow exportCharacterCardWorkflow,
             IDeleteCharacterAvatarWorkflow deleteCharacterAvatarWorkflow,
             IGetCharacterSheetInstanceWorkflow getCharacterSheetInstanceWorkflow,
-            IUpdateCharacterSheetInstanceWorkflow updateCharacterSheetInstanceWorkflow)
+            IUpdateCharacterSheetInstanceWorkflow updateCharacterSheetInstanceWorkflow,
+            IGetCharacterRelationshipsWorkflow getCharacterRelationshipsWorkflow,
+            IUpdateCharacterRelationshipWorkflow updateCharacterRelationshipWorkflow,
+            IDeleteCharacterRelationshipWorkflow deleteCharacterRelationshipWorkflow)
         {
             this.getAllCharactersWorkflow = getAllCharactersWorkflow;
             this.getCharacterByIdWorkflow = getCharacterByIdWorkflow;
@@ -62,6 +68,9 @@ namespace CohesiveRP.Storage.WebApi.Controllers
             this.deleteCharacterAvatarWorkflow = deleteCharacterAvatarWorkflow;
             this.getCharacterSheetInstanceWorkflow = getCharacterSheetInstanceWorkflow;
             this.updateCharacterSheetInstanceWorkflow = updateCharacterSheetInstanceWorkflow;
+            this.getCharacterRelationshipsWorkflow = getCharacterRelationshipsWorkflow;
+            this.updateCharacterRelationshipWorkflow = updateCharacterRelationshipWorkflow;
+            this.deleteCharacterRelationshipWorkflow = deleteCharacterRelationshipWorkflow;
         }
 
         [HttpGet]
@@ -165,6 +174,27 @@ namespace CohesiveRP.Storage.WebApi.Controllers
         public async Task<IActionResult> GetCharacterSheetInstancesByChatId(string characterId, string chatId)
         {
             return new JsonResult(await getCharacterSheetInstanceWorkflow.GetCharacterSheetInstancesByChatId(chatId, characterId));
+        }
+
+        [HttpGet]
+        [Route("{characterId}/chats/{chatId}/charactersheetinstance/relationships")]
+        public async Task<IActionResult> GetCharacterRelationships(string characterId, string chatId)
+        {
+            return new JsonResult(await getCharacterRelationshipsWorkflow.GetCharacterRelationshipsAsync(chatId, characterId));
+        }
+
+        [HttpPut]
+        [Route("{characterId}/chats/{chatId}/charactersheetinstance/relationships")]
+        public async Task<IActionResult> UpdateCharacterRelationship(UpdateCharacterRelationshipRequestDto requestDto)
+        {
+            return new JsonResult(await updateCharacterRelationshipWorkflow.UpdateCharacterRelationshipAsync(requestDto));
+        }
+
+        [HttpDelete]
+        [Route("{characterId}/chats/{chatId}/charactersheetinstance/relationships")]
+        public async Task<IActionResult> DeleteCharacterRelationship([FromRoute] string characterId, [FromRoute] string chatId, [FromQuery] string targetCharacterId, [FromQuery] string targetPersonaId)
+        {
+            return new JsonResult(await deleteCharacterRelationshipWorkflow.DeleteCharacterRelationshipAsync(chatId, characterId, targetCharacterId, targetPersonaId));
         }
 
         [HttpPut]

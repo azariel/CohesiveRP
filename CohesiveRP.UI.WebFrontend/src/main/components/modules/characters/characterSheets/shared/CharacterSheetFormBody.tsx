@@ -128,8 +128,6 @@ export default function CharacterSheetFormBody({ sheet, updateField, getAttr, se
 
       {/* ── Interaction State (new fields on CharacterSheet) ── */}
       <Section title="Interaction State">
-        <Field label="Last Interaction With Player"><SheetTextarea value={sheet.lastInteractionWithPlayer ?? ""} onChange={(v) => updateField("lastInteractionWithPlayer", v)} minHeight="6em" /></Field>
-        <Field label="Latent Mood for Next Interaction"><SheetTextarea value={sheet.latentMoodForNextInteractionWithPlayer ?? ""} onChange={(v) => updateField("latentMoodForNextInteractionWithPlayer", v)} minHeight="6em" /></Field>
         <ArrayField label="Recent Important Events" value={sheet.recentImportantEvents ?? []} onChange={(v) => updateField("recentImportantEvents", v)} minHeight="8em" />
         <Field label="Arousal (0–100)"><SheetNumberInput value={sheet.arousal ?? 0} onChange={(v) => updateField("arousal", v)} min={0} max={100} /></Field>
       </Section>

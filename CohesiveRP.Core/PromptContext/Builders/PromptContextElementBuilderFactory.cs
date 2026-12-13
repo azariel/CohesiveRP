@@ -3,6 +3,7 @@ using CohesiveRP.Core.PromptContext.Builders.Cohesion;
 using CohesiveRP.Core.PromptContext.Builders.Directive;
 using CohesiveRP.Core.PromptContext.Builders.Illustrator.MainCharacterAvatar;
 using CohesiveRP.Core.PromptContext.Builders.Pathfinder;
+using CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharacterRelationships;
 using CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharactersMutations;
 using CohesiveRP.Core.PromptContext.Builders.Pathfinder.RelevantCharacters;
 using CohesiveRP.Core.Services;
@@ -52,6 +53,8 @@ namespace CohesiveRP.Core.PromptContext.Builders
                     return new PromptContextLoreByQueryBuilder(storageService, contextElement, chatDbModel, personaLinkedToChat, charactersLinkedToChat);
                 case PromptContextFormatTag.RelevantCharacters:
                     return new PromptContextRelevantCharactersBuilder(storageService, contextElement, chatDbModel, personaLinkedToChat, charactersLinkedToChat);
+                case PromptContextFormatTag.CharacterRelationships:
+                    return new PromptContextCharacterRelationshipsBuilder(storageService, contextElement, chatDbModel, personaLinkedToChat, charactersLinkedToChat);
                 case PromptContextFormatTag.DirectCharactersDescription:
                     return new PromptContextDirectCharactersInjectionBuilder(storageService, contextElement, chatDbModel, personaLinkedToChat, charactersLinkedToChat);
                 case PromptContextFormatTag.LastXMessages:

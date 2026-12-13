@@ -120,6 +120,17 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations
                 // Raw and parsed output of every run, to tune the prompt on small models
                 LoggingManager.LogToFile("e17f5a09-2c4b-48d6-b3a1-9d0c6e8f2b57", $"Relationship update [{backgroundQueryDbModel.BackgroundQueryId}] for character instance [{linkValue.CharacterSheetInstanceId}]. Raw output: [{rawOutput}]. Parsed: [{JsonCommonSerializer.SerializeToString(response)}].", logVerbosity: LoggingManager.LogVerbosity.Verbose);
 
+                // An answer without the list is unreadable, not "nothing happened" (an empty list is a valid answer): analyze the window again a few times before giving up on it
+                bool isAnswerReadable = response?.RelationshipUpdates != null;
+                if (!isAnswerReadable && backgroundQueryDbModel.RetryCount < CharacterRelationshipConstants.MAX_UNREADABLE_ANSWER_RETRIES)
+                {
+                    LoggingManager.LogToFile("a4c7e2b9-5d18-4f03-96ab-0e3f8d1c7b52", $"Relationship update [{backgroundQueryDbModel.BackgroundQueryId}] answer had no relationshipUpdates list. Task will be set to Pending status for re-generation.");
+                    backgroundQueryDbModel.Content = null;
+                    backgroundQueryDbModel.Status = BackgroundQueryStatus.Pending;
+                    backgroundQueryDbModel.RetryCount++;
+                    return false;
+                }
+
                 bool hasOwner = false;
                 bool alreadyApplied = false;
                 bool updateResult = await storageService.MutateCharacterSheetInstancesAsync(backgroundQueryDbModel.ChatId, characterSheetInstancesObj =>
@@ -141,19 +152,30 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations
 
                     owner.RelationshipMemories ??= new();
 
-                    // Every pair analyzed in this run ages its defining moments, whether or not the model reported something
-                    foreach (var analyzedTarget in linkValue.Targets ?? new())
+                    // Every pair analyzed in this run ages its defining moments, whether or not the model reported something. An unreadable answer analyzed nothing.
+                    if (isAnswerReadable)
                     {
-                        RelationshipMemory analyzedMemory = FindMemory(owner, analyzedTarget);
-                        CharacterRelationshipMerger.AgeDefiningMoments(analyzedMemory);
+                        foreach (var analyzedTarget in linkValue.Targets ?? new())
+                        {
+                            RelationshipMemory analyzedMemory = FindMemory(owner, analyzedTarget);
+                            CharacterRelationshipMerger.AgeDefiningMoments(analyzedMemory);
+                        }
                     }
 
+                    // One interaction per target and run, whatever the model repeated
+                    HashSet<CharacterRelationshipUpdateTargetValue> mergedTargets = new();
                     foreach (var update in response?.RelationshipUpdates ?? new())
                     {
                         CharacterRelationshipUpdateTargetValue target = FindTarget(linkValue.Targets, update?.TargetName);
                         if (target == null)
                         {
                             LoggingManager.LogToFile("3a9d6e20-f1b7-4c58-8e04-b2d7c5a91f36", $"Relationship update [{backgroundQueryDbModel.BackgroundQueryId}] named an unknown target [{update?.TargetName}]. Discarding that entry.");
+                            continue;
+                        }
+
+                        if (!mergedTargets.Add(target))
+                        {
+                            LoggingManager.LogToFile("d6b1f4a8-3c92-4e07-a5d0-7b2e9c8f1a43", $"Relationship update [{backgroundQueryDbModel.BackgroundQueryId}] reported target [{target.Name}] more than once. Discarding the repeated entry.");
                             continue;
                         }
 

@@ -19,6 +19,11 @@
         public const int MAX_DEFINING_MOMENTS = 5;// TODO: make configurable
 
         /// <summary>
+        /// Times a window is analyzed again when the model answered with no readable relationshipUpdates list. After that the window is kept as checked, since old messages cannot be read again.
+        /// </summary>
+        public const int MAX_UNREADABLE_ANSWER_RETRIES = 3;// TODO: make configurable
+
+        /// <summary>
         /// Minimum impact (1 to 10) an interaction needs to become a defining moment.
         /// </summary>
         public const int DEFINING_MOMENT_MIN_IMPACT = 6;// TODO: make configurable

@@ -10,6 +10,7 @@ export type PromptContextFormatTag =
   | "SummaryShortTerm"
   | "LoreByQuery"
   | "RelevantCharacters"
+  | "CharacterRelationships"
   | "LastXMessages"
   | "SceneTracker"
   | "SceneTrackerInstructions"
@@ -31,6 +32,7 @@ export const ALL_FORMAT_TAGS: PromptContextFormatTag[] = [
   "SummaryShortTerm",
   "LoreByQuery",
   "RelevantCharacters",
+  "CharacterRelationships",
   "LastXMessages",
   "SceneTracker",
   "SceneTrackerInstructions",
@@ -54,6 +56,7 @@ export const FORMAT_TAG_LABELS: Record<PromptContextFormatTag, string> = {
   SummaryShortTerm:                 "Summary — Short Term",
   LoreByQuery:                      "Lore by Query",
   RelevantCharacters:               "Relevant Characters",
+  CharacterRelationships:           "Character Relationships",
   LastXMessages:                    "Last X Messages",
   SceneTracker:                     "Scene Tracker",
   SceneTrackerInstructions:         "Scene Tracker Instructions",

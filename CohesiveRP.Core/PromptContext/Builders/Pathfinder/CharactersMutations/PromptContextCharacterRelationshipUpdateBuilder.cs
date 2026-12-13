@@ -106,17 +106,37 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharactersMutations
 
             int ResolveIndex(string messageId) => string.IsNullOrWhiteSpace(messageId) ? -1 : orderedMessages.FindIndex(f => f.MessageId == messageId);
 
-            // A checkpoint that left the hot messages together with the entry message means the start fell back to the oldest hot message: some messages were skipped
-            if (!string.IsNullOrWhiteSpace(owner.LastRelationshipCheckMessageId) && ResolveIndex(owner.LastRelationshipCheckMessageId) < 0 && ResolveIndex(owner.EnteredSceneAtMessageId) < 0)
-            {
-                LoggingManager.LogToFile("a41c7e95-3d02-4b68-9f1a-e6d85b2c0734", $"Relationship update of character instance [{owner.CharacterSheetInstanceId}]: the last checked message [{owner.LastRelationshipCheckMessageId}] is no longer among the hot messages. Messages in between were skipped.");
-            }
-
             GlobalSettingsDbModel globalSettings = await storageService.GetGlobalSettingsAsync();
             int maxWindowMessages = CharacterRelationshipWindow.GetMaxWindowMessages(globalSettings?.Summary?.HotMessagesAmountLimit ?? 30);
 
-            int startIndex = CharacterRelationshipWindow.GetStartIndex(owner, ResolveIndex);
-            int windowCount = Math.Clamp(CharacterRelationshipWindow.GetEndIndexExclusive(owner, orderedMessages.Count, ResolveIndex) - startIndex, 0, maxWindowMessages);
+            int startIndex;
+            int windowCount;
+
+            if (!string.IsNullOrWhiteSpace(links.WindowStartMessageId) && !string.IsNullOrWhiteSpace(links.WindowEndMessageId))
+            {
+                // Window fixed when the query was queued
+                int endIndex = ResolveIndex(links.WindowEndMessageId);
+                int fixedStartIndex = ResolveIndex(links.WindowStartMessageId);
+                if (fixedStartIndex < 0)
+                {
+                    LoggingManager.LogToFile("a41c7e95-3d02-4b68-9f1a-e6d85b2c0734", $"Relationship update of character instance [{owner.CharacterSheetInstanceId}]: the first message of its window [{links.WindowStartMessageId}] is no longer among the hot messages. Messages in between were skipped.");
+                }
+
+                // An end that is gone (deleted message, or moved to the cold messages) leaves nothing to analyze, the next cycle derives a new window
+                startIndex = Math.Max(0, fixedStartIndex);
+                windowCount = endIndex < 0 ? 0 : Math.Clamp(endIndex + 1 - startIndex, 0, maxWindowMessages);
+            }
+            else
+            {
+                // Queued without a fixed window
+                if (!string.IsNullOrWhiteSpace(owner.LastRelationshipCheckMessageId) && ResolveIndex(owner.LastRelationshipCheckMessageId) < 0 && ResolveIndex(owner.EnteredSceneAtMessageId) < 0)
+                {
+                    LoggingManager.LogToFile("a41c7e95-3d02-4b68-9f1a-e6d85b2c0734", $"Relationship update of character instance [{owner.CharacterSheetInstanceId}]: the last checked message [{owner.LastRelationshipCheckMessageId}] is no longer among the hot messages. Messages in between were skipped.");
+                }
+
+                startIndex = CharacterRelationshipWindow.GetStartIndex(owner, ResolveIndex);
+                windowCount = Math.Clamp(CharacterRelationshipWindow.GetEndIndexExclusive(owner, orderedMessages.Count, ResolveIndex) - startIndex, 0, maxWindowMessages);
+            }
 
             List<IMessageDbModel> messagesInWindow = orderedMessages.Skip(startIndex).Take(windowCount).ToList();
             if (messagesInWindow.Count <= 0)

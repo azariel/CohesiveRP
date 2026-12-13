@@ -2,6 +2,7 @@
 using CohesiveRP.Common.Diagnostics;
 using CohesiveRP.Common.Utils.Parsers;
 using CohesiveRP.Core.LLMProviderManager;
+using CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations;
 using CohesiveRP.Core.LLMProviderProcessors.Pathfinder.SkillChecksInitiator.BusinessObjects;
 using CohesiveRP.Core.PromptContext.Abstractions;
 using CohesiveRP.Core.PromptContext.Builders;
@@ -312,6 +313,8 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.SkillChecksInitiator
                 List<CharacterSheetInstance> instancesToAdd = new();
                 foreach (string characterIdLinkedToTheChat in chatDbModel.CharacterIds)
                 {
+                    CharacterSheetInstance resetInstance = null;
+
                     // Make sure that we have a CharacterSheetInstance for this character
                     var currentCharacterSheetInstances = characterSheetInstancesDbModel.CharacterSheetInstances.Where(w => w.CharacterId == characterIdLinkedToTheChat);
                     if (currentCharacterSheetInstances.Any())
@@ -322,6 +325,7 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.SkillChecksInitiator
                         {
                             // There's a characterSheetInstance for this characterId, but it's most likely corrupted, reset it
                             characterSheetInstancesDbModel.CharacterSheetInstances.Remove(current);
+                            resetInstance = current;
                         } else
                         {
                             continue;
@@ -335,13 +339,17 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.SkillChecksInitiator
                     if (characterSheetObj != null)
                     {
                         // We have a characterSheet (blueprint), use that to spawn an instance out of it for our chat
-                        instancesToAdd.Add(new CharacterSheetInstance
+                        var spawnedInstance = new CharacterSheetInstance
                         {
                             CharacterId = characterIdLinkedToTheChat,
                             CharacterSheetInstanceId = Guid.NewGuid().ToString(),
                             CharacterSheetId = characterSheetObj.CharacterSheetId,
                             CharacterSheet = characterSheetObj.CharacterSheet,
-                        });
+                        };
+
+                        // A reset instance keeps what the story built on it (relationships, scene presence)
+                        CharacterSheetInstanceStateCarryOver.Copy(resetInstance, spawnedInstance);
+                        instancesToAdd.Add(spawnedInstance);
                     } else
                     {
                         // We DON'T have a blueprint, create an average characterSheet for this character

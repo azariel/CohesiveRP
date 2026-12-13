@@ -46,6 +46,7 @@ Summaries have tiers: short → medium → long → extra → overflow. Two fami
 
 ## Other builder families (brief; see `../CLAUDE.md` for the table)
 - Pathfinder (`SkillChecksInitiator/Descriptor/Results`, `CharactersMutations`, `RelevantCharacters`): their output shape is consumed by `Pathfinder/*` processors. Keep the XML tags stable.
+- `Pathfinder/CharactersInSceneResolver` decides which characters are in the scene (scene tracker `CharactersAnalysis` names, falling back to the rolls' names only when no tracker content exists, capped at 3). `RelevantCharacters` and `CharacterRelationships` both use it so they always describe the same characters. The latent mood and last interaction are no longer rendered by `RelevantCharacters`, `CharacterRelationships` owns them.
 - Cohesion (`CharactersCohesionEnforcer`, `ProseValidationEdition`, `StyleValidationEdition`) and ChatAdditions (`NarrativeArchitecture/Direction`, `ProseGuardian`): paired builder + `*Instructions` builder, so the instructions text can be swapped by preset without touching data rendering.
 - Lore (`LoreByKeywords` with `TrackedLoreEntitesShareableContext`, `LoreByQuery`): the keyword builder records which entries it injected so the processor/UI can show or persist them.
 - `Illustrator/MainCharacterAvatar`, `CharacterCreation`, `CharacterSheetCreation`: used by dynamic-character and ComfyUI flows. Their JSON schema comes from the preset's `JsonSchemaDocument`.

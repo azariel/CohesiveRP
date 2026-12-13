@@ -8,6 +8,7 @@ import type { CharacterSheetInstanceResponseDto } from "../../../../../Responses
 import type { CharacterSheetInstanceRequestDto } from "../../../../../RequestDto/characters/characterSheetInstances/CharacterSheetInstanceRequestDto";
 import { useCharacterSheetFields } from "../../characters/characterSheets/shared/UseCharacterSheetFields";
 import CharacterSheetFormBody from "../../characters/characterSheets/shared/CharacterSheetFormBody";
+import CharacterRelationshipsComponent from "./CharacterRelationshipsComponent";
 
 interface Props {
   characterId: string;
@@ -26,6 +27,8 @@ export default function CharacterSheetInstanceComponent({ characterId, chatId, c
   const [saveError, setSaveError] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [characterSheetInstanceId, setCharacterSheetInstanceId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"sheet" | "relationships">("sheet");
+  const [hasOpenedRelationships, setHasOpenedRelationships] = useState(false);
 
   /* ─── fetch ─── */
   useEffect(() => {
@@ -128,24 +131,46 @@ export default function CharacterSheetInstanceComponent({ characterId, chatId, c
           </label>
         </div>
 
-        <div className={styles.saveBar}>
-          {saveError && <label className={styles.saveErrorLabel}>Failed to save. Please try again.</label>}
-          {saveSuccess && <label className={styles.saveSuccessLabel}>Instance saved.</label>}
-          <button className={styles.saveButton} onClick={handleSave} disabled={isSaving}>
-            {isSaving ? <ImSpinner2 className={styles.saveSpinner} /> : "Save Instance"}
+        <div className={styles.jsonActionsContainer}>
+          <button className={styles.jsonActionButton} onClick={() => setActiveTab("sheet")} disabled={activeTab === "sheet"}>
+            Sheet
+          </button>
+          <button className={styles.jsonActionButton} onClick={() => { setHasOpenedRelationships(true); setActiveTab("relationships"); }} disabled={activeTab === "relationships"}>
+            Relationships
           </button>
         </div>
+
+        {activeTab === "sheet" && (
+          <div className={styles.saveBar}>
+            {saveError && <label className={styles.saveErrorLabel}>Failed to save. Please try again.</label>}
+            {saveSuccess && <label className={styles.saveSuccessLabel}>Instance saved.</label>}
+            <button className={styles.saveButton} onClick={handleSave} disabled={isSaving}>
+              {isSaving ? <ImSpinner2 className={styles.saveSpinner} /> : "Save Instance"}
+            </button>
+          </div>
+        )}
       </div>
 
-      <CharacterSheetFormBody sheet={sheet} updateField={updateField} getAttr={getAttr} setAttr={setAttr} getSkill={getSkill} setSkill={setSkill} />
+      {/* Mounted once opened and only hidden afterwards, so unsaved relationship edits survive a switch to the Sheet tab */}
+      {hasOpenedRelationships && (
+        <div style={{ display: activeTab === "relationships" ? "block" : "none" }}>
+          <CharacterRelationshipsComponent characterId={characterId} chatId={chatId} />
+        </div>
+      )}
 
-      <div className={styles.saveBar}>
-        {saveError && <label className={styles.saveErrorLabel}>Failed to save. Please try again.</label>}
-        {saveSuccess && <label className={styles.saveSuccessLabel}>Instance saved.</label>}
-        <button className={styles.saveButton} onClick={handleSave} disabled={isSaving}>
-          {isSaving ? <ImSpinner2 className={styles.saveSpinner} /> : "Save Instance"}
-        </button>
-      </div>
+      {activeTab === "sheet" && (
+        <>
+          <CharacterSheetFormBody sheet={sheet} updateField={updateField} getAttr={getAttr} setAttr={setAttr} getSkill={getSkill} setSkill={setSkill} />
+
+          <div className={styles.saveBar}>
+            {saveError && <label className={styles.saveErrorLabel}>Failed to save. Please try again.</label>}
+            {saveSuccess && <label className={styles.saveSuccessLabel}>Instance saved.</label>}
+            <button className={styles.saveButton} onClick={handleSave} disabled={isSaving}>
+              {isSaving ? <ImSpinner2 className={styles.saveSpinner} /> : "Save Instance"}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

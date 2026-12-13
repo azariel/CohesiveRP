@@ -19,7 +19,7 @@ The frontend (`CohesiveRP.UI.WebFrontend`) calls these routes; the heavy lifting
 | `Chats/` | CreateNewChat, UpdateChat, DeleteSpecificChat, GetSpecificChat, GetAllSelectableChats, GetCharactersByChatId | |
 | `Characters/` | GetAll/GetById/Update/Delete, Get/UpdateCharacterLinks (`api/characters/{id}/linkedcharacters`), ImportNewCharacter, ImportCharacterCard, ExportCharacterCard, DeleteCharacterAvatar | Import/export use `Core/CharacterCards` + `DtoConverters`. Only GetAll fills `hasLinkedParent` (computed over all characters). |
 | `Characters/CharacterSheets/` | Get/Add/Update/RegenerateCharacterSheet | Blueprint sheet of a character or persona. |
-| `Characters/CharacterSheetInstances/` | Get/UpdateCharacterSheetInstance | The chat-specific living copy. |
+| `Characters/CharacterSheetInstances/` | Get/UpdateCharacterSheetInstance, GetCharacterRelationships, UpdateCharacterRelationship, DeleteCharacterRelationship | The chat-specific living copy. `GetCharacterRelationships` returns one character's `RelationshipMemories` with targets resolved to names, defining moments strongest first. Update replaces the editable fields of one relationship (lists as a whole, through `CharacterRelationshipEditor`), delete clears one relationship; both run in `MutateCharacterSheetInstancesAsync` and answer with the refreshed list. The sheet update never touches relationship memories. |
 | `Personas/`, `Lorebooks/` | CRUD + avatar import; lorebook import | Lorebook import via `Core/Lorebooks`. |
 | `ChatCompletionPresets/` | CRUD | The user-editable prompt presets consumed by `Core/PromptContext`. |
 | `Settings/` | Get/UpdateGlobalSettings | LLM providers, features toggles, summary thresholds. |

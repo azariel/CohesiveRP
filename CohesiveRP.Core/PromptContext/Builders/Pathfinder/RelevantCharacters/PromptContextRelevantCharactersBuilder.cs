@@ -196,20 +196,6 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.RelevantCharacters
                 str.AppendLine($"    </wounds>");
             }
 
-            // Only inject on the first messages after a character entered the scene, and then it will be cleared. This is to avoid the AI from being too repetitive in its responses.
-            if (sheetInstance?.ConsecutiveMessagesInScene <= 3)
-            {
-                if (!string.IsNullOrWhiteSpace(sheetInstance.CharacterSheet.LatentMoodForNextInteractionWithPlayer))
-                {
-                    str.AppendLine($"      <latentMoodForNextInteractionWithPlayer>{sheetInstance.CharacterSheet.LatentMoodForNextInteractionWithPlayer}</latentMoodForNextInteractionWithPlayer>");
-                }
-
-                if (!string.IsNullOrWhiteSpace(sheetInstance.CharacterSheet.LastInteractionWithPlayer))
-                {
-                    str.AppendLine($"      <lastInteractionWithPlayer>{sheetInstance.CharacterSheet.LastInteractionWithPlayer}</lastInteractionWithPlayer>");
-                }
-            }
-
             // Handle the Pathfinder special properties
             str.AppendLine($"    <attributes>");
             foreach (PathfinderAttribute attribute in sheetInstance.CharacterSheet.PathfinderAttributesValues)
@@ -226,20 +212,6 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.RelevantCharacters
             str.AppendLine($"    </skills>");
         }
 
-        private bool AreNameEquivalent(string nameToEvaluate, string firstName, string lastName)
-        {
-            if (string.IsNullOrWhiteSpace(nameToEvaluate))
-            {
-                return false;
-            }
-
-            string inputName = nameToEvaluate.ToLowerInvariant().Trim();
-            string inputFirstName = firstName?.ToLowerInvariant().Trim();
-            string inputLastName = lastName?.ToLowerInvariant().Trim();
-
-            return inputName == inputFirstName || inputName == inputLastName || inputName == $"{inputFirstName} {inputLastName}";
-        }
-
         public async Task<(string, IShareableContextLink)> BuildAsync()
         {
             if (chatDbModel?.CharacterIds == null || chatDbModel.CharacterIds.Count <= 0)
@@ -254,68 +226,14 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.RelevantCharacters
             }
 
             var options = promptContextFormatElement?.Options as PromptContextFormatElementRelevantCharactersOptions;
-            CharacterSheetInstance[] charactersAvailableInChat = characterSheetInstances.CharacterSheetInstances.Where(w =>
-            chatDbModel.CharacterIds.Any(a => w.CharacterId == a) &&
-            w.CharacterSheet != null &&
-            !string.IsNullOrWhiteSpace(w.CharacterSheet.FirstName)).ToArray();
-
-            // refine the characters to include to only include those IN the scene
-            // TODO: we're using the characterRools here. Probably not the best way to handle this. We need a proper way to infer the characters in the scene! The sceneTracker limits the amount whereas the checkRolls does not, so we need to think about this..
-            var characterRolls = await storageService.GetChatCharactersRollsByChatIdAsync(chatDbModel.ChatId);
+            CharacterSheetInstance[] charactersAvailableInChat = CharactersInSceneResolver.GetCharactersAvailableInChat(chatDbModel, characterSheetInstances.CharacterSheetInstances);
 
             StringBuilder str = new();
-            var sceneTracker = await storageService.GetSceneTrackerAsync(chatDbModel.ChatId);
-            if (sceneTracker != null && !string.IsNullOrWhiteSpace(sceneTracker.Content))
+            foreach (CharacterSheetInstance characterSheetInstance in await CharactersInSceneResolver.ResolveAsync(storageService, chatDbModel, charactersAvailableInChat))
             {
-                var sceneTrackerModel = JsonCommonSerializer.DeserializeFromString<VisualSceneTracker>(sceneTracker.Content);
-
-                if (sceneTrackerModel?.CharactersAnalysis != null && sceneTrackerModel.CharactersAnalysis.Length > 0)
-                {
-                    var characterNamesInScene = sceneTrackerModel.CharactersAnalysis.Select(s => s.Name).ToArray();
-                    //var currentCharactersToInclude = charactersAvailableInChat.Where(w => characterNamesInScene.Any(a => AreNameEquivalent(a, w.CharacterSheet.FirstName, w.CharacterSheet.LastName))).ToArray();
-
-                    List<CharacterSheetInstance> orderedInstances = new();
-                    foreach (var characterNameInScene in characterNamesInScene)
-                    {
-                        var selection = charactersAvailableInChat.FirstOrDefault(f => AreNameEquivalent(characterNameInScene, f.CharacterSheet.FirstName, f.CharacterSheet.LastName));
-
-                        if (selection != null)
-                        {
-                            orderedInstances.Add(selection);
-                        }
-                    }
-
-                    foreach (CharacterSheetInstance characterSheetInstance in orderedInstances.Take(3))// TODO: make the limit configurable
-                    {
-                        str.AppendLine($"  <{GetCharacterFullName(characterSheetInstance.CharacterSheet.FirstName, characterSheetInstance.CharacterSheet.LastName, "_")}>");
-                        AppendCharacterSheetToPromptContext(str, characterSheetInstance);
-                        str.AppendLine($"  </{GetCharacterFullName(characterSheetInstance.CharacterSheet.FirstName, characterSheetInstance.CharacterSheet.LastName, "_")}>");
-                    }
-                }
-            } else
-            {
-                if (charactersAvailableInChat != null && characterRolls?.CharacterNamesInScene != null && characterRolls.CharacterNamesInScene.Count > 0)
-                {
-                    charactersAvailableInChat = charactersAvailableInChat.Where(w => characterRolls.CharacterNamesInScene.Any(a => AreNameEquivalent(a, w.CharacterSheet.FirstName, w.CharacterSheet.LastName))).ToArray();
-
-                    List<CharacterSheetInstance> orderedInstances = new();
-                    foreach (var characterNameInScene in characterRolls.CharacterNamesInScene)
-                    {
-                        var selection = charactersAvailableInChat.FirstOrDefault(f => AreNameEquivalent(characterNameInScene, f.CharacterSheet.FirstName, f.CharacterSheet.LastName));
-
-                        if (selection != null)
-                        {
-                            orderedInstances.Add(selection);
-                        }
-                    }
-
-                    foreach (CharacterSheetInstance characterSheetInstance in orderedInstances.Take(3))// TODO: make the limit configurable
-                    {
-                        str.AppendLine($"  <{GetCharacterFullName(characterSheetInstance.CharacterSheet.FirstName, characterSheetInstance.CharacterSheet.LastName, "_")}>");
-                        AppendCharacterSheetToPromptContext(str, characterSheetInstance);
-                        str.AppendLine($"  </{GetCharacterFullName(characterSheetInstance.CharacterSheet.FirstName, characterSheetInstance.CharacterSheet.LastName, "_")}>");
-                    }
-                }
+                str.AppendLine($"  <{GetCharacterFullName(characterSheetInstance.CharacterSheet.FirstName, characterSheetInstance.CharacterSheet.LastName, "_")}>");
+                AppendCharacterSheetToPromptContext(str, characterSheetInstance);
+                str.AppendLine($"  </{GetCharacterFullName(characterSheetInstance.CharacterSheet.FirstName, characterSheetInstance.CharacterSheet.LastName, "_")}>");
             }
 
             List<string> knownCharacters = new();
@@ -340,7 +258,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.RelevantCharacters
                 }
             }
 
-            string finalKnownCharacters = $"<known_playable_characters>{Environment.NewLine}";
+            string finalKnownCharacters = $"<known_characters_in_story_context>{Environment.NewLine}";
             int nbKnownCharacters = 0;
             if (knownCharacters.Count > 0 && (options == null || options.IncludeKnownCharacters))
             {
@@ -354,7 +272,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.RelevantCharacters
                         continue;
                     }
 
-                    string conciseDescription = allCharacters.FirstOrDefault(f => AreNameEquivalent(f.Name?.Trim(), value, null))?.ConciseDescription?.Trim();
+                    string conciseDescription = allCharacters.FirstOrDefault(f => CharactersInSceneResolver.AreNameEquivalent(f.Name?.Trim(), value, null))?.ConciseDescription?.Trim();
 
                     if (!string.IsNullOrWhiteSpace(conciseDescription))
                     {
@@ -365,15 +283,15 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.RelevantCharacters
 
             }
 
-            finalKnownCharacters = finalKnownCharacters.Replace($"{Environment.NewLine}{Environment.NewLine}", Environment.NewLine);
-            finalKnownCharacters += $"{Environment.NewLine}</known_playable_characters>{Environment.NewLine}";
+            finalKnownCharacters = finalKnownCharacters.Replace($"{Environment.NewLine}{Environment.NewLine}", string.Empty);
+            finalKnownCharacters += $"{Environment.NewLine}</known_characters_in_story_context>{Environment.NewLine}";
 
             if(nbKnownCharacters <= 0)
             {
                 finalKnownCharacters = string.Empty;
             }
 
-            return ($"{finalKnownCharacters}<characters_details>{Environment.NewLine}{str.ToString().Trim().TrimEnd(Environment.NewLine.ToCharArray()).InjectMacros(personaLinkedToChat?.Name, charactersLinkedToChat?.FirstOrDefault()?.Name)}{Environment.NewLine}</characters_details>{Environment.NewLine}Please note that secretKinks are kinks or fetishes that the character is ashamed or embarassed about and will avoid openly talk about, but that character will react positively when exposed to situations implementing their kinks and secret kinks or fetishes.{Environment.NewLine}{Environment.NewLine}", new ShareableContextLink { LinkedBuilder = this });
+            return ($"{finalKnownCharacters}<relevant_characters>{Environment.NewLine}{str.ToString().Trim().TrimEnd(Environment.NewLine.ToCharArray()).InjectMacros(personaLinkedToChat?.Name, charactersLinkedToChat?.FirstOrDefault()?.Name)}{Environment.NewLine}</relevant_characters>{Environment.NewLine}Please note that secretKinks are kinks or fetishes that the character is ashamed or embarassed about and will avoid openly talk about, but that character will react positively when exposed to situations implementing their kinks and secret kinks or fetishes.{Environment.NewLine}{Environment.NewLine}", new ShareableContextLink { LinkedBuilder = this });
         }
 
         private static string GetCharacterFullName(string firstName, string lastName, string separator = " ")

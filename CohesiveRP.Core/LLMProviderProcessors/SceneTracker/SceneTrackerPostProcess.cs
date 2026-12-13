@@ -204,7 +204,7 @@ namespace CohesiveRP.Core.LLMProviderProcessors.SceneTracker
 
             var namesInScene = GetAllCharacterNamesFromSceneTracker(visualSceneTracker);
             List<CharacterStatusUpdateTarget> targetsNeedingUpdate = new();
-            List<string> relationshipUpdateOwnerIds = new();
+            List<CharacterRelationshipUpdateLinks> relationshipUpdates = new();
 
             // Read and write the instances row inside the chat's lock so a concurrent writer cannot be overwritten
             await storageService.MutateCharacterSheetInstancesAsync(sceneTrackerDbModel.ChatId, characterSheetInstancesObj =>
@@ -220,11 +220,17 @@ namespace CohesiveRP.Core.LLMProviderProcessors.SceneTracker
                 {
                     bool inScene = namesInScene.Any(n => CharacterSheetInstanceHelper.FindCharacterSheetInstanceFromCharacterName(new List<CharacterSheetInstance> { instance }, n) != null);
 
+                    // A character coming back has its previous stay analyzed now: the entry message is about to be overwritten,
+                    // and the window of that stay has to be fixed before it
+                    bool isReentry = inScene && !instance.IsPresentInScene;
+                    CharacterRelationshipUpdateLinks reentryUpdate = isReentry ? GetDueRelationshipUpdate(instance, orderedMessages, ResolveIndex) : null;
+
                     anyChange |= UpdatePresence(instance, inScene, currentMessageId, ResolveIndex);
 
-                    if (IsRelationshipUpdateDue(instance, stableMessageCount, ResolveIndex))
+                    CharacterRelationshipUpdateLinks dueUpdate = isReentry ? reentryUpdate : GetDueRelationshipUpdate(instance, orderedMessages, ResolveIndex);
+                    if (dueUpdate != null)
                     {
-                        relationshipUpdateOwnerIds.Add(instance.CharacterSheetInstanceId);
+                        relationshipUpdates.Add(dueUpdate);
                     }
 
                     if (inScene)
@@ -303,38 +309,35 @@ namespace CohesiveRP.Core.LLMProviderProcessors.SceneTracker
                 await QueueCharacterStatusUpdateAsync(sceneTrackerDbModel.ChatId, targetsNeedingUpdate);
             }
 
-            await QueueCharacterRelationshipUpdatesAsync(sceneTrackerDbModel.ChatId, relationshipUpdateOwnerIds);
+            await QueueCharacterRelationshipUpdatesAsync(sceneTrackerDbModel.ChatId, relationshipUpdates);
         }
 
         /// <summary>
-        /// A character in the scene is due when enough new stable messages piled up since its relationship window start.
-        /// A character who left is due as long as it was seen in a message after its checkpoint. This is derived from the stored
-        /// state each time, so it never drifts from the messages and no exit is lost when a query was already running.
+        /// Fixes the messages a due character's update will cover at the moment it is queued. The query reads those messages when it runs, so a character
+        /// who left and came back in between cannot change what is analyzed. Returns null when the character is not due.
         /// </summary>
-        private static bool IsRelationshipUpdateDue(CharacterSheetInstance instance, int stableMessageCount, Func<string, int> resolveIndex)
+        private static CharacterRelationshipUpdateLinks GetDueRelationshipUpdate(CharacterSheetInstance instance, List<IMessageDbModel> orderedMessages, Func<string, int> resolveIndex)
         {
-            // Only characters have relationship memories, the persona instance has no character id
-            if (string.IsNullOrWhiteSpace(instance.CharacterId))
+            if (!CharacterRelationshipWindow.TryGetDueWindow(instance, orderedMessages.Count, resolveIndex, out int startIndex, out int endIndexExclusive))
             {
-                return false;
+                return null;
             }
 
-            int startIndex = CharacterRelationshipWindow.GetStartIndex(instance, resolveIndex);
-            if (instance.IsPresentInScene)
+            return new CharacterRelationshipUpdateLinks
             {
-                return stableMessageCount - startIndex >= CharacterRelationshipConstants.RELATIONSHIP_UPDATE_MESSAGE_THRESHOLD;
-            }
-
-            // Never seen (or no longer among the hot messages) resolves to -1: nothing to analyze
-            return resolveIndex(instance.LastSeenInSceneMessageId) >= startIndex;
+                CharacterSheetInstanceId = instance.CharacterSheetInstanceId,
+                WindowStartMessageId = orderedMessages[startIndex].MessageId,
+                WindowEndMessageId = orderedMessages[endIndexExclusive - 1].MessageId,
+            };
         }
 
         /// <summary>
-        /// One query per character, skipped for a character that already has one waiting or running, since that query reads its window when it runs.
+        /// One query per character, skipped for a character that already has one waiting or running. That query keeps its own fixed window,
+        /// and the next cycle derives the following one from the checkpoint it leaves.
         /// </summary>
-        private async Task QueueCharacterRelationshipUpdatesAsync(string chatId, List<string> ownerInstanceIds)
+        private async Task QueueCharacterRelationshipUpdatesAsync(string chatId, List<CharacterRelationshipUpdateLinks> updates)
         {
-            if (ownerInstanceIds.Count <= 0)
+            if (updates.Count <= 0)
             {
                 return;
             }
@@ -346,13 +349,13 @@ namespace CohesiveRP.Core.LLMProviderProcessors.SceneTracker
                 .Where(w => !string.IsNullOrWhiteSpace(w))
                 .ToHashSet();
 
-            foreach (string ownerInstanceId in ownerInstanceIds.Where(w => !ownersAlreadyQueued.Contains(w)))
+            foreach (CharacterRelationshipUpdateLinks update in updates.Where(w => !ownersAlreadyQueued.Contains(w.CharacterSheetInstanceId)))
             {
                 CreateBackgroundQueryQueryModel queryModel = new()
                 {
                     ChatId = chatId,
                     Priority = BackgroundQueryPriority.Lowest,
-                    LinkedId = JsonCommonSerializer.SerializeToString(new CharacterRelationshipUpdateLinks { CharacterSheetInstanceId = ownerInstanceId }),
+                    LinkedId = JsonCommonSerializer.SerializeToString(update),
                     Tags = [BackgroundQuerySystemTags.characterRelationshipUpdate.ToString()],
                     DependenciesTags = [
                         BackgroundQuerySystemTags.main.ToString(),

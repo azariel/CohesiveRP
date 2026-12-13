@@ -30,6 +30,9 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
 
         private async Task<bool> UpdateCharacterSheetInstancesAsync(CharacterSheetDbModel dbModel)
         {
+            if (dbModel == null)
+                return false;
+
             try
             {
                 using var dbContext = await contextFactory.CreateDbContextAsync();

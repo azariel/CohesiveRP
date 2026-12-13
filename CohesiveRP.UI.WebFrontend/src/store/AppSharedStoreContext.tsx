@@ -11,6 +11,14 @@ type SharedContextWrapperType<T = SharedContextType> = {
 
 const SharedContext = createContext<SharedContextWrapperType<any> | null>(null);
 
+const EXCLUDED_DEBUG_IP = "192.168.0.64";
+
+function resolveHideAvatars(): boolean {
+  const localIp = import.meta.env.VITE_LOCAL_IP?.trim();
+  if (!localIp) return true;
+  return localIp !== EXCLUDED_DEBUG_IP;
+}
+
 export const AppSharedStoreProvider = ({ children }: { children: ReactNode }) => {
     const [activeModule, setActiveModule] = useState<SharedContextType>(() => {
     try {
@@ -26,7 +34,7 @@ export const AppSharedStoreProvider = ({ children }: { children: ReactNode }) =>
             currentUserInputValue: parsedSaved.currentUserInputValue ?? "",
             isSceneTrackerOpened: parsedSaved.isSceneTrackerOpened ?? null,
             isCharactersRollsOpened: parsedSaved.isCharactersRollsOpened ?? null,
-            hideAvatars: true,// For debug purpose
+            hideAvatars: resolveHideAvatars(),
             latestPlayerDescription: parsedSaved.latestPlayerDescription ?? undefined,
           };
         }
@@ -86,14 +94,14 @@ export const AppSharedStoreProvider = ({ children }: { children: ReactNode }) =>
           currentUserInputValue: parsedSaved.currentUserInputValue ?? "",
           isSceneTrackerOpened: parsedSaved.isSceneTrackerOpened ?? null,
           isCharactersRollsOpened: parsedSaved.isCharactersRollsOpened ?? null,
-          hideAvatars: parsedSaved.hideAvatars ?? null,
+          hideAvatars: resolveHideAvatars(),
         } as SharedContextType;
       } else {
         mergedModule = {
           ...module,
           isSceneTrackerOpened: parsedSaved?.isSceneTrackerOpened ?? null,
           isCharactersRollsOpened: parsedSaved?.isCharactersRollsOpened ?? null,
-          hideAvatars: parsedSaved?.hideAvatars ?? null,
+          hideAvatars: resolveHideAvatars(),
         } as SharedContextType;
       }
     } catch {

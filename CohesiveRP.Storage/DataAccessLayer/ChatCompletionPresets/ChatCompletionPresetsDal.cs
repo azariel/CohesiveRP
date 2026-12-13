@@ -4,6 +4,7 @@ using CohesiveRP.Common.Serialization;
 using CohesiveRP.Storage.Common;
 using CohesiveRP.Storage.DataAccessLayer.AIQueries;
 using CohesiveRP.Storage.DataAccessLayer.ChatCompletionPresets;
+using CohesiveRP.Storage.DataAccessLayer.ChatCompletionPresets.BusinessObjects.Format;
 using CohesiveRP.Storage.DataAccessLayer.ChatCompletionPresets.Injectors;
 using CohesiveRP.Storage.DataAccessLayer.ChatCompletionPresets.Injectors.Cohesion;
 using Microsoft.EntityFrameworkCore;
@@ -96,6 +97,58 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             if (!dbContext.ChatCompletionPresets.Any(a => a.ChatCompletionPresetId == StorageConstants.DEFAULT_CHARACTER_RELATIONSHIP_UPDATE_COMPLETION_PRESET))
             {
                 dbContext.ChatCompletionPresets.Add(CharacterRelationshipUpdateCompletionPresetInjector.InjectPreset());
+                dbContext.SaveChanges();
+            }
+
+            try
+            {
+                AddMissingCharacterRelationshipsElements(dbContext);
+            } catch (Exception ex)
+            {
+                // An upgrade step must never prevent the app from starting
+                LoggingManager.LogToFile("b3f9d2a6-7e41-4c08-95d1-4a8e6c0b1f73", $"Couldn't add the missing CharacterRelationships preset elements.", ex);
+            }
+        }
+
+        /// <summary>
+        /// Adds the CharacterRelationships element right after the RelevantCharacters element of every main reply preset that lacks it.
+        /// A main reply preset is recognized by holding both the CharactersCohesionEnforcer and the RelevantCharacters elements, other presets also hold the latter.
+        /// Runs at every startup: a preset that does not want the element must disable it, not delete it.
+        /// Reassigns the Format so the JSON column change is detected.
+        /// </summary>
+        private static void AddMissingCharacterRelationshipsElements(StorageDbContext dbContext)
+        {
+            bool changed = false;
+            foreach (var preset in dbContext.ChatCompletionPresets.ToList())
+            {
+                var elements = preset.Format?.OrderedElementsWithinTheGlobalPromptContext;
+                if (elements == null ||
+                    !elements.Any(a => a.Tag == PromptContextFormatTag.CharactersCohesionEnforcer) ||
+                    elements.Any(a => a.Tag == PromptContextFormatTag.CharacterRelationships))
+                {
+                    continue;
+                }
+
+                int relevantCharactersIndex = elements.FindIndex(f => f.Tag == PromptContextFormatTag.RelevantCharacters);
+                if (relevantCharactersIndex < 0)
+                {
+                    continue;
+                }
+
+                var updatedElements = new List<PromptContextFormatElement>(elements);
+                updatedElements.Insert(relevantCharactersIndex + 1, CharacterRelationshipsElementDefaults.Create());
+                preset.Format = new GlobalPromptContextFormat
+                {
+                    OrderedElementsWithinTheGlobalPromptContext = updatedElements,
+                    MaxTokensToGenerate = preset.Format.MaxTokensToGenerate,
+                    JsonSchemaName = preset.Format.JsonSchemaName,
+                    JsonSchemaDocument = preset.Format.JsonSchemaDocument,
+                };
+                changed = true;
+            }
+
+            if (changed)
+            {
                 dbContext.SaveChanges();
             }
         }

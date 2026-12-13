@@ -43,5 +43,6 @@
         StyleValidationEdition = 38,
         CharacterCardRefinementInput = 39,
         CharacterRelationshipUpdateInstructions = 40,
+        CharacterRelationships = 41,// private feelings and memories of the characters in the scene, injected into the main prompt
     }
 }

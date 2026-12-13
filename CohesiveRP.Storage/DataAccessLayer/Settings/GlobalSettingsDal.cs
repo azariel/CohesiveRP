@@ -23,8 +23,8 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
 
         // Dev-02_WORK_PRIVATE
         // --- Local
-        private const string LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.100.1:5001/v1/chat/completions";// 192.168.100.1
-        private const string LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://192.168.100.1:5001/v1/chat/completions";// 192.168.100.1
+        private const string LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";// 192.168.100.1
+        private const string LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";// 192.168.100.1
 
         // High TEMP
         private readonly List<ChatCompletionPresetType> localInferenceServerMainMachineCompletionPresets =
@@ -652,12 +652,20 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                 return;
             }
 
-            AddMissingRelationshipUpdateSettings(dbContext);
+            try
+            {
+                AddMissingRelationshipUpdateSettings(dbContext);
+            } catch (Exception ex)
+            {
+                // An upgrade step must never prevent the app from starting
+                LoggingManager.LogToFile("e4b8a1d7-6c25-4f93-8a0e-1d7c3b9f5a62", $"Couldn't add the missing relationship update settings.", ex);
+            }
         }
 
         /// <summary>
-        /// Existing database: the seed above only runs on an empty table, so add the relationship update preset mapping and
-        /// make the providers that serve the character status update serve it too. Reassigns the JSON columns so the change is detected.
+        /// Existing database: the seed above only runs on an empty table, so add the relationship update preset mapping and, in that same run,
+        /// make the providers that serve the character status update serve it too. Later runs leave the providers alone so a user can opt one out.
+        /// Reassigns the JSON columns so the change is detected.
         /// </summary>
         private static void AddMissingRelationshipUpdateSettings(StorageDbContext dbContext)
         {
@@ -670,7 +678,8 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             bool changed = false;
 
             var presetsMap = globalSettings.ChatCompletionPresetsMap?.Map;
-            if (presetsMap != null && !presetsMap.Any(a => a.Type == ChatCompletionPresetType.CharacterRelationshipUpdate))
+            bool isFirstUpgrade = presetsMap != null && !presetsMap.Any(a => a.Type == ChatCompletionPresetType.CharacterRelationshipUpdate);
+            if (isFirstUpgrade)
             {
                 var updatedMap = new List<ChatCompletionPresetsMapElement>(presetsMap)
                 {
@@ -685,7 +694,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                 changed = true;
             }
 
-            if (globalSettings.LLMProviders != null)
+            if (isFirstUpgrade && globalSettings.LLMProviders != null)
             {
                 var providersToUpdate = globalSettings.LLMProviders
                     .Where(w => w.Tags != null && w.Tags.Contains(ChatCompletionPresetType.CharacterStatusUpdate) && !w.Tags.Contains(ChatCompletionPresetType.CharacterRelationshipUpdate))

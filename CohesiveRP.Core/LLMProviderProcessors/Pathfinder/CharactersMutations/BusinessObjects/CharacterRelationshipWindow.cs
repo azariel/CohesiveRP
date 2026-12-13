@@ -36,6 +36,30 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations.B
         }
 
         /// <summary>
+        /// Window a character is due to have analyzed, or false when there is nothing to do yet.
+        /// A character in the scene is due once enough new stable messages piled up since the window start.
+        /// A character who left is due as long as it was seen in a stable message after its checkpoint.
+        /// Derived from the stored state each time, so it never drifts from the messages.
+        /// </summary>
+        public static bool TryGetDueWindow(CharacterSheetInstance instance, int messageCount, Func<string, int> resolveIndex, out int startIndex, out int endIndexExclusive)
+        {
+            startIndex = 0;
+            endIndexExclusive = 0;
+
+            // Only characters have relationship memories, the persona instance has no character id
+            if (string.IsNullOrWhiteSpace(instance.CharacterId))
+            {
+                return false;
+            }
+
+            startIndex = GetStartIndex(instance, resolveIndex);
+            endIndexExclusive = GetEndIndexExclusive(instance, messageCount, resolveIndex);
+
+            int minimumMessages = instance.IsPresentInScene ? CharacterRelationshipConstants.RELATIONSHIP_UPDATE_MESSAGE_THRESHOLD : 1;
+            return endIndexExclusive - startIndex >= minimumMessages;
+        }
+
+        /// <summary>
         /// Largest window that is guaranteed to be among the hot messages: after a cold transfer (a fifth of the limit moves out) only
         /// the rest remains, and the unstable tail is not sent. Derived from the setting so lowering it cannot silently skip messages.
         /// </summary>
