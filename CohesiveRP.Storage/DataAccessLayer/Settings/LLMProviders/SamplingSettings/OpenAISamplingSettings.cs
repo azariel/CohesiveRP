@@ -11,6 +11,14 @@ namespace CohesiveRP.Storage.DataAccessLayer.Settings.LLMProviders.SamplingSetti
         [JsonPropertyName("min_p")]
         public float MinP { get; set; } = 0.05f;// Min-P removes only tokens that are too unlikely relative to the best token, which tends to preserve creativity while filtering obvious garbage. This makes TopP paired with TopK alsmost irrelevant.
 
+        // Repetition Penalty
+        [JsonPropertyName("repetition_penalty")]
+        public float RepetitionPenalty = 1.0f;
+
+        [JsonPropertyName("repetition_penalty_range")]
+        public int RepetitionPenaltyRange = 1024;
+        // -----------
+
         // DRY
         [JsonPropertyName("dry_multiplier")]
         public float DryMultiplier { get; set; } = 0.8f;

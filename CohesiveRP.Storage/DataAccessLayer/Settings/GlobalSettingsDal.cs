@@ -7,6 +7,7 @@ using CohesiveRP.Storage.DataAccessLayer.Settings;
 using CohesiveRP.Storage.DataAccessLayer.Settings.ChatCompletionPresets;
 using CohesiveRP.Storage.DataAccessLayer.Settings.LLMProviders;
 using CohesiveRP.Storage.DataAccessLayer.Settings.LLMProviders.FallbackStrategies;
+using CohesiveRP.Storage.DataAccessLayer.Settings.LLMProviders.SamplingSettings.ChatTemplateKw;
 using CohesiveRP.Storage.DataAccessLayer.Settings.LLMProviders.TimeoutStrategies;
 using CohesiveRP.Storage.DataAccessLayer.Settings.Summary;
 using CohesiveRP.Storage.QueryModels.Chat;
@@ -23,8 +24,8 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
 
         // Dev-02_WORK_PRIVATE
         // --- Local
-        private const string LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";// 192.168.100.1
-        private const string LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";// 192.168.100.1
+        private const string LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.100.1:5001/v1/chat/completions";// 192.168.100.1
+        private const string LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://192.168.100.1:5001/v1/chat/completions";// 192.168.100.1
 
         // High TEMP
         private readonly List<ChatCompletionPresetType> localInferenceServerMainMachineCompletionPresets =
@@ -124,12 +125,19 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             Tags = localInferenceServerMainMachineCompletionPresets,
                             SamplingSettings = new()
                             {
-                                Temperature = 0.95f,
-                                MinP = 0.02f,
+                                Temperature = 0.75f,
+                                MinP = 0.03f,
                                 TopP = 0.95f,
+                                RepetitionPenalty = 1.0f,
+                                RepetitionPenaltyRange = 1024,
+                                DryMultiplier = 0.5f,
+                                DryAllowedLength = 3,
                                 TopK = 20,// 64 for Gemma4, 20 for Qwen4
-                                //XTCProbability = 0.3f,
+                                //XTCProbability = 0.0f,
                                 //XTCTreshold = 0.1f,
+                                ChatTemplateKwargs = new ChatTemplateKwargs {
+                                    ReasoningEffort = "off",
+                                },
                             },
                             TimeoutStrategy = new TimeoutStrategy
                             {

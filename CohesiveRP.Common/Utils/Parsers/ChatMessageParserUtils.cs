@@ -21,8 +21,11 @@ namespace CohesiveRP.Common.Utils.Parsers
             // remove <think></think> and <thinking></thinking>
             message = Regex.Replace(message, thinkingRegexPattern, "");
 
+            // remove <message> and </message>
+            message = Regex.Replace(message, @"(?i)</?message\s*>", "");
+
             // Remove reasoning-budget boilerplate
-            message = message.Replace("(Reasoning budget exceeded)\r\nTime to respond now.","", StringComparison.InvariantCultureIgnoreCase);
+            message = message.Replace("(Reasoning budget exceeded)\r\nTime to respond now.", "", StringComparison.InvariantCultureIgnoreCase);
 
             // Normalize excessive empty lines
             // 2+ consecutive blank lines -> 1 blank line
@@ -37,6 +40,8 @@ namespace CohesiveRP.Common.Utils.Parsers
                 .Replace("’", "'")
                 .Replace("‘", "'")
                 .Replace("‛", "'")
+                .Replace("\"*", "*")
+                .Replace("*\"", "*")
                 .Replace("—", ",")
                 .Replace(" ,", ",")
                 .Replace(",", " , ")// To be used in concert with the one below, replace "test,blabla" with "test, blabla"
