@@ -147,7 +147,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharactersMutations
             string messagesContent = "";
             foreach (var message in messagesInWindow)
             {
-                messagesContent += $"{message.SourceType}:{Environment.NewLine}<message>{message.Content}</message>{Environment.NewLine}";
+                messagesContent += $"<message_from_{message.SourceType}>{message.Content}</message>{Environment.NewLine}";
             }
             messagesContent = messagesContent.Trim().TrimEnd(Environment.NewLine.ToCharArray());
 

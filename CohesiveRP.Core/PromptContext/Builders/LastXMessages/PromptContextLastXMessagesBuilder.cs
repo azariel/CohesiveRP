@@ -66,7 +66,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
 
             foreach (IMessageDbModel message in selectedMessages)
             {
-                string value = $"{promptContextFormatElement.Options?.Format?.Replace("{{item_description}}", $"{message.SourceType}:{Environment.NewLine}<message>{message.Content}</message>{Environment.NewLine}")}";
+                string value = $"{promptContextFormatElement.Options?.Format?.Replace("{{item_description}}", $"<message_from_{message.SourceType}>{message.Content}</message>{Environment.NewLine}")}";
                 output += value;
             }
 

@@ -61,7 +61,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
             string sceneTrackerMessagesContent = "";
             foreach (var message in messagesToInclude)
             {
-                sceneTrackerMessagesContent += $"<message>{message.SourceType}:{Environment.NewLine}{message.Content}</message>{Environment.NewLine}";
+                sceneTrackerMessagesContent += $"<message_from_{message.SourceType}>{message.Content}</message>{Environment.NewLine}";
             }
 
             // TODO: if it's stale, what should we do? cut it? may lead to inconsistencies... hm

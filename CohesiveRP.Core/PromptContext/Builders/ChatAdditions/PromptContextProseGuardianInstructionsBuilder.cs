@@ -60,7 +60,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
             string messagesContent = $"<last_messages>{Environment.NewLine}";
             foreach (var message in lastMessages)
             {
-                messagesContent += $"{message.SourceType}:{Environment.NewLine}<message>{message.Content}</message>{Environment.NewLine}";
+                messagesContent += $"<message_from_{message.SourceType}>{message.Content}</message>{Environment.NewLine}";
             }
 
             messagesContent = messagesContent.Trim().TrimEnd(Environment.NewLine.ToCharArray());

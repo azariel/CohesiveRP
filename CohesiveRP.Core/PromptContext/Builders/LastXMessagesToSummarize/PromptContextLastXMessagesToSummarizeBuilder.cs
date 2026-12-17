@@ -63,7 +63,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
             string value = string.Empty;
             foreach (IMessageDbModel message in messagesToProcess)
             {
-                value += $"{message.SourceType}:{Environment.NewLine}<message>{(message.InRoleplayDateTime == null ? string.Empty : $"{message.InRoleplayDateTime:dd-MM-yyyy HH:mm}: ")} {message.Content}</message>{Environment.NewLine}{Environment.NewLine}";
+                value += $"<message_from_{message.SourceType}>{(message.InRoleplayDateTime == null ? string.Empty : $"{message.InRoleplayDateTime:dd-MM-yyyy HH:mm}: ")} {message.Content}</message>{Environment.NewLine}{Environment.NewLine}";
             }
 
             output = output.Replace("{{item_description}}", value);

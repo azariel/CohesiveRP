@@ -81,7 +81,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
 
                 foreach (IMessageDbModel message in messagesToIncludeInPreviousScene)
                 {
-                    str.AppendLine($"{message.SourceType}:{Environment.NewLine}<message>{message.Content}</message>{Environment.NewLine}");
+                    str.AppendLine($"<message_from_{message.SourceType}>{message.Content}</message>{Environment.NewLine}");
                 }
 
                 str.AppendLine($"</informationOnPreviousSceneForContext>{Environment.NewLine}");
@@ -96,7 +96,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Directive
 
             foreach (IMessageDbModel message in messagesToIncludeInSceneToAnalyze)
             {
-                str.AppendLine($"{message.SourceType}:{Environment.NewLine}<message>{message.Content}</message>{Environment.NewLine}");
+                str.AppendLine($"<message_from_{message.SourceType}>{message.Content}</message>{Environment.NewLine}");
             }
 
             str.AppendLine($"</informationOnCurrentScene>{Environment.NewLine}");
