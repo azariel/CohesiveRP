@@ -204,10 +204,27 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations
             memory.DefiningMoments = memory.DefiningMoments.OrderByDescending(GetDefiningMomentScore).ToList();
         }
 
+        /// <summary>
+        /// Shortens a model text without leaving a word or a sentence cut in half: stops at the last full sentence when it keeps
+        /// at least half of the allowed length, otherwise at the last whole word.
+        /// </summary>
         private static string Truncate(string value, int maxCharacters)
         {
             string trimmed = value.Trim();
-            return trimmed.Length <= maxCharacters ? trimmed : trimmed.Substring(0, maxCharacters).TrimEnd();
+            if (trimmed.Length <= maxCharacters)
+            {
+                return trimmed;
+            }
+
+            string cut = trimmed.Substring(0, maxCharacters);
+            int lastSentenceEnd = cut.LastIndexOfAny(new[] { '.', '!', '?' });
+            if (lastSentenceEnd >= maxCharacters / 2)
+            {
+                return cut.Substring(0, lastSentenceEnd + 1);
+            }
+
+            int lastSpace = cut.LastIndexOf(' ');
+            return (lastSpace > 0 ? cut.Substring(0, lastSpace) : cut).TrimEnd();
         }
 
         private static string TruncateKeepingEnd(string value, int maxCharacters)
