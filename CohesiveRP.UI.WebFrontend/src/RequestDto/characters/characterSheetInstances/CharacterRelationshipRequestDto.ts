@@ -5,6 +5,7 @@ interface CharacterRelationshipRequestDto {
   characterId: string;
   targetCharacterId?: string;
   targetPersonaId?: string;
+  expectedVersion?: string;
   latentMood?: string;
   olderInteractionsSummary?: string;
   recentInteractions: RelationshipInteraction[];

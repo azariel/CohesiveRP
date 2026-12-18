@@ -1,4 +1,6 @@
-﻿using System.Text.Json;
+﻿using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using CohesiveRP.Common.Diagnostics;
 using CohesiveRP.Common.Serialization;
 using CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations.BusinessObjects;
@@ -162,7 +164,14 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharactersMutations
                 }
             }
 
-            // Snapshot of the memories of the owner, with the ids the model needs to revise a defining moment
+            // Date stored with what this run records: the story date of the last message analyzed, not the current one (the story may have moved on since,
+            // and a character who came back days later has an older stay analyzed now)
+            DateTime? lastMessageStoryDate = messagesInWindow.Last().InRoleplayDateTime;
+            string interactionDateTime = lastMessageStoryDate.HasValue ? lastMessageStoryDate.Value.ToString("d MMMM yyyy HH:mm", CultureInfo.InvariantCulture) : currentStoryDateTime;
+
+            // Snapshot of the memories of the owner, with the ids the model needs to revise a defining moment.
+            // The ids are short (dm1, dm2...) because small models copy long GUIDs badly, the processor maps them back.
+            Dictionary<string, string> definingMomentIds = new(StringComparer.OrdinalIgnoreCase);
             var snapshots = targets.Select(target =>
             {
                 RelationshipMemory memory = owner.RelationshipMemories?.FirstOrDefault(f =>
@@ -175,11 +184,16 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharactersMutations
                     RecentInteractions = memory?.RecentInteractions?.Select(s => new InteractionSnapshot { Summary = s.Summary, InRoleplayDateTime = s.InRoleplayDateTime }).ToList() ?? new(),
                     OlderInteractionsSummary = memory?.OlderInteractionsSummary,
                     LatentMood = memory?.LatentMood,
-                    DefiningMoments = memory?.DefiningMoments?.Select(s => new DefiningMomentSnapshot { DefiningMomentId = s.DefiningMomentId, Summary = s.Summary, Impact = s.Impact }).ToList() ?? new(),
+                    DefiningMoments = memory?.DefiningMoments?.Select(s =>
+                    {
+                        string shortId = $"dm{definingMomentIds.Count + 1}";
+                        definingMomentIds[shortId] = s.DefiningMomentId;
+                        return new DefiningMomentSnapshot { DefiningMomentId = shortId, Summary = s.Summary, Impact = s.Impact };
+                    }).ToList() ?? new(),
                 };
             }).ToArray();
 
-            string currentRelationshipsJson = JsonSerializer.Serialize(snapshots, new JsonSerializerOptions { WriteIndented = true });
+            string currentRelationshipsJson = JsonSerializer.Serialize(snapshots, new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull });
             string targetsList = string.Join(Environment.NewLine, targets.Select(s => $"- {s.Name}"));
             string ownerName = GetCharacterFullName(owner.CharacterSheet.FirstName, owner.CharacterSheet.LastName);
 
@@ -198,8 +212,9 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharactersMutations
                     {
                         CharacterSheetInstanceId = owner.CharacterSheetInstanceId,
                         LastIncludedMessageId = messagesInWindow.Last().MessageId,
-                        InRoleplayDateTime = currentStoryDateTime,
+                        InRoleplayDateTime = interactionDateTime,
                         Targets = targets,
+                        DefiningMomentIds = definingMomentIds,
                     }
                 });
         }

@@ -110,6 +110,8 @@ namespace CohesiveRP.Core.LLMProviderProcessors.SceneTracker
 
             var characterSheetInstances = await storageService.GetCharacterSheetsInstanceByChatIdAsync(sceneTrackerDbModel.ChatId);
             var allCurrentInteractiveUserInputQueries = await storageService.GetInteractiveUserInputQueriesAsync(c => c.ChatId == sceneTrackerDbModel.ChatId);
+
+            // TODO: this is an issue, because the sceneTracker may track 'The Elf Prisoner' for example, which is NOT a name, but what the story let the reader know about a new character situation. The name of that character hasn't even been decided yet, so we shouldn't ask the player to decide if we want to track it or not. We absolutely NEED a name because asking the player if we should track it or not.
             var everyCharacterNames = GetAllCharacterNamesFromSceneTracker(visualSceneTracker);
 
             foreach (string characterName in everyCharacterNames)

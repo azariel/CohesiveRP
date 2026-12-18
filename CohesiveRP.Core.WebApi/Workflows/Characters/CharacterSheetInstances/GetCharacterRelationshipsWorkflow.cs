@@ -50,6 +50,7 @@ public class GetCharacterRelationshipsWorkflow : IGetCharacterRelationshipsWorkf
             {
                 TargetCharacterId = memory.TargetCharacterId,
                 TargetPersonaId = memory.TargetPersonaId,
+                Version = RelationshipMemoryVersion.Compute(memory),
                 TargetName = string.IsNullOrWhiteSpace(targetName) ? "Unknown" : targetName,
                 IsPersona = isPersona,
                 LatentMood = memory.LatentMood,

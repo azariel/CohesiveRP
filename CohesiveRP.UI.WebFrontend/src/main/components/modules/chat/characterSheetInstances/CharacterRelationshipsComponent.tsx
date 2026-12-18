@@ -22,6 +22,7 @@ export default function CharacterRelationshipsComponent({ characterId, chatId }:
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [savedKey, setSavedKey] = useState<string | null>(null);
+  const [conflictKey, setConflictKey] = useState<string | null>(null);
 
   const relationshipsUrl = `api/characters/${characterId}/chats/${chatId}/characterSheetInstance/relationships`;
 
@@ -57,8 +58,21 @@ export default function CharacterRelationshipsComponent({ characterId, chatId }:
    * Applies the server answer for one relationship, or flags it as failed.
    * Only that relationship is replaced (or removed when the server no longer has it), so unsaved edits on the other cards stay.
    */
-  const applyResponse = (response: CharacterRelationshipsResponseDto | null, key: string) => {
+  const applyResponse = async (response: CharacterRelationshipsResponseDto | null, key: string) => {
     const ex = response as ServerApiExceptionResponseDto | null;
+
+    // A relationship update changed this card after it was loaded: show the current content instead of the stale edit
+    if (ex?.message && ex.code === 409) {
+      const current = await getFromServerApiAsync<CharacterRelationshipsResponseDto>(relationshipsUrl);
+      const currentEx = current as ServerApiExceptionResponseDto | null;
+      const refreshedAfterConflict = !current || currentEx?.message ? undefined : (current.relationships ?? []).find((r) => getRelationshipKey(r) === key);
+      if (refreshedAfterConflict) {
+        setRelationships((previous) => previous.map((r) => (getRelationshipKey(r) === key ? refreshedAfterConflict : r)));
+        setConflictKey(key);
+        return;
+      }
+    }
+
     if (!response || ex?.message) {
       setErrorKey(key);
       return;
@@ -79,6 +93,7 @@ export default function CharacterRelationshipsComponent({ characterId, chatId }:
     setBusyKey(key);
     setErrorKey(null);
     setSavedKey(null);
+    setConflictKey(null);
 
     try {
       const payload: CharacterRelationshipRequestDto = {
@@ -86,13 +101,14 @@ export default function CharacterRelationshipsComponent({ characterId, chatId }:
         characterId,
         targetCharacterId: relationship.targetCharacterId,
         targetPersonaId: relationship.targetPersonaId,
+        expectedVersion: relationship.version,
         latentMood: relationship.latentMood,
         olderInteractionsSummary: relationship.olderInteractionsSummary,
         recentInteractions: relationship.recentInteractions,
         definingMoments: relationship.definingMoments,
       };
 
-      applyResponse(await putToServerApiAsync<CharacterRelationshipsResponseDto>(relationshipsUrl, payload), key);
+      await applyResponse(await putToServerApiAsync<CharacterRelationshipsResponseDto>(relationshipsUrl, payload), key);
     } catch (err) {
       console.error("Save character relationship error:", err);
       setErrorKey(key);
@@ -110,13 +126,14 @@ export default function CharacterRelationshipsComponent({ characterId, chatId }:
     setBusyKey(key);
     setErrorKey(null);
     setSavedKey(null);
+    setConflictKey(null);
 
     try {
       const query = relationship.targetCharacterId
         ? `targetCharacterId=${encodeURIComponent(relationship.targetCharacterId)}`
         : `targetPersonaId=${encodeURIComponent(relationship.targetPersonaId ?? "")}`;
 
-      applyResponse(await deleteFromServerApiAsync<CharacterRelationshipsResponseDto>(`${relationshipsUrl}?${query}`), key);
+      await applyResponse(await deleteFromServerApiAsync<CharacterRelationshipsResponseDto>(`${relationshipsUrl}?${query}`), key);
     } catch (err) {
       console.error("Clear character relationship error:", err);
       setErrorKey(key);
@@ -225,6 +242,7 @@ export default function CharacterRelationshipsComponent({ characterId, chatId }:
 
             <div className={styles.saveBar}>
               {errorKey === key && <label className={styles.saveErrorLabel}>Failed. Please try again.</label>}
+              {conflictKey === key && <label className={styles.saveErrorLabel}>Changed by a relationship update in the meantime. Reloaded, review it and save again.</label>}
               {savedKey === key && <label className={styles.saveSuccessLabel}>Saved.</label>}
               <button className={styles.jsonActionButton} onClick={() => handleClear(relationship)} disabled={isBusy}>
                 Clear relationship

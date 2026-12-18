@@ -21,6 +21,12 @@ namespace CohesiveRP.Core.WebApi.RequestDtos.Characters.CharacterSheetInstances
         [JsonPropertyName("targetPersonaId")]
         public string TargetPersonaId { get; set; }
 
+        /// <summary>
+        /// Version of the relationship the edit started from. The edit is refused when the stored relationship has changed since. Not checked when empty.
+        /// </summary>
+        [JsonPropertyName("expectedVersion")]
+        public string ExpectedVersion { get; set; }
+
         [JsonPropertyName("latentMood")]
         public string LatentMood { get; set; }
 

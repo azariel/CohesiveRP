@@ -54,7 +54,9 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharacterRelationshi
             public string OwnerName { get; set; }
             public string TargetName { get; set; }
             public string Mood { get; set; }
+            public string OlderSummary { get; set; }
             public string LatestInteraction { get; set; }
+            public string LatestInteractionDate { get; set; }
             public List<RelationshipDefiningMoment> DefiningMoments { get; set; } = new();
         }
 
@@ -163,7 +165,9 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharacterRelationshi
                         OwnerName = GetFullName(owner),
                         TargetName = targetName,
                         Mood = isEntryPair && !string.IsNullOrWhiteSpace(memory.LatentMood) ? memory.LatentMood.Trim() : null,
+                        OlderSummary = isEntryPair && !string.IsNullOrWhiteSpace(memory.OlderInteractionsSummary) ? memory.OlderInteractionsSummary.Trim() : null,
                         LatestInteraction = isEntryPair ? memory.RecentInteractions?.LastOrDefault()?.Summary?.Trim() : null,
+                        LatestInteractionDate = isEntryPair ? memory.RecentInteractions?.LastOrDefault()?.InRoleplayDateTime : null,
                         DefiningMoments = (memory.DefiningMoments ?? new())
                             .Where(w => w != null && !string.IsNullOrWhiteSpace(w.Summary))
                             .OrderByDescending(CharacterRelationshipMerger.GetDefiningMomentScore)
@@ -171,7 +175,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharacterRelationshi
                             .ToList(),
                     };
 
-                    if (!string.IsNullOrWhiteSpace(view.OwnerName) && (view.Mood != null || !string.IsNullOrWhiteSpace(view.LatestInteraction) || view.DefiningMoments.Count > 0))
+                    if (!string.IsNullOrWhiteSpace(view.OwnerName) && (view.Mood != null || view.OlderSummary != null || !string.IsNullOrWhiteSpace(view.LatestInteraction) || view.DefiningMoments.Count > 0))
                     {
                         views.Add(view);
                     }
@@ -182,11 +186,22 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharacterRelationshi
         }
 
         /// <summary>
-        /// Trims until the element fits its budget: moods first, then latest interactions, then defining moments from the lowest score up.
+        /// Trims until the element fits its budget: older summaries first, then moods, then latest interactions, then defining moments from the lowest score up.
         /// </summary>
         private static string RenderWithinBudget(List<RelationshipView> views)
         {
             string rendered = Render(views);
+            if (rendered.Length <= MAX_RELATIONSHIPS_CHARACTERS)
+            {
+                return rendered;
+            }
+
+            foreach (var view in views)
+            {
+                view.OlderSummary = null;
+            }
+
+            rendered = Render(views);
             if (rendered.Length <= MAX_RELATIONSHIPS_CHARACTERS)
             {
                 return rendered;
@@ -234,7 +249,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharacterRelationshi
             StringBuilder str = new();
             foreach (var view in views)
             {
-                if (view.Mood == null && string.IsNullOrWhiteSpace(view.LatestInteraction) && view.DefiningMoments.Count <= 0)
+                if (view.Mood == null && view.OlderSummary == null && string.IsNullOrWhiteSpace(view.LatestInteraction) && view.DefiningMoments.Count <= 0)
                 {
                     continue;
                 }
@@ -247,17 +262,29 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharacterRelationshi
                     str.AppendLine($"    <current_mood>{view.Mood}</current_mood>");
                 }
 
-                if (!string.IsNullOrWhiteSpace(view.LatestInteraction))
+                if (view.OlderSummary != null)
                 {
-                    str.AppendLine($"    <latest_interaction>{view.LatestInteraction}</latest_interaction>");
+                    str.AppendLine($"    <earlier_history>{view.OlderSummary}</earlier_history>");
                 }
 
-                if (view.DefiningMoments.Count > 0)
+                // The story date lets the narrator tell how long ago it was, by comparing it with the current story date
+                if (!string.IsNullOrWhiteSpace(view.LatestInteraction))
+                {
+                    string at = string.IsNullOrWhiteSpace(view.LatestInteractionDate) ? "" : $" at=\"{view.LatestInteractionDate.Trim().Replace('"', '\'')}\"";
+                    str.AppendLine($"    <latest_interaction{at}>{view.LatestInteraction}</latest_interaction>");
+                }
+
+                // A moment that repeats the latest interaction (an impactful interaction becomes a moment with the same text) is shown once
+                var momentsToShow = view.DefiningMoments
+                    .Where(w => string.IsNullOrWhiteSpace(view.LatestInteraction) || !string.Equals(w.Summary?.Trim(), view.LatestInteraction, StringComparison.Ordinal))
+                    .ToList();
+                if (momentsToShow.Count > 0)
                 {
                     str.AppendLine("    <defining_moments>");
-                    foreach (var moment in view.DefiningMoments)
+                    foreach (var moment in momentsToShow)
                     {
-                        str.AppendLine($"      - {moment.Summary}");
+                        string date = string.IsNullOrWhiteSpace(moment.InRoleplayDateTime) ? "" : $"({moment.InRoleplayDateTime.Trim()}) ";
+                        str.AppendLine($"      - {date}{moment.Summary}");
                     }
 
                     str.AppendLine("    </defining_moments>");

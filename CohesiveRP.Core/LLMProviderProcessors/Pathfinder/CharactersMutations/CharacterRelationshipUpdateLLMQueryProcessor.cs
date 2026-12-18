@@ -179,6 +179,15 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations
                             continue;
                         }
 
+                        // The model saw short defining moment ids, the merger works with the real ones (an unknown id stays as is and is ignored there)
+                        foreach (var revision in update.DefiningMomentRevisions ?? new())
+                        {
+                            if (!string.IsNullOrWhiteSpace(revision?.DefiningMomentId) && linkValue.DefiningMomentIds != null && linkValue.DefiningMomentIds.TryGetValue(revision.DefiningMomentId.Trim(), out string realId))
+                            {
+                                revision.DefiningMomentId = realId;
+                            }
+                        }
+
                         RelationshipMemory memory = FindMemory(owner, target);
 
                         bool isNewMemory = memory == null;

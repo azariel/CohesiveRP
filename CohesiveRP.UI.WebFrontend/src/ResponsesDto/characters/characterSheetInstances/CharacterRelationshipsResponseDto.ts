@@ -18,6 +18,7 @@ interface RelationshipDefiningMoment {
 interface CharacterRelationship {
   targetCharacterId?: string;
   targetPersonaId?: string;
+  version?: string;
   targetName: string;
   isPersona: boolean;
   latentMood?: string;

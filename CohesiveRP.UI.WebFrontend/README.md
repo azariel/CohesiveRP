@@ -46,6 +46,7 @@
 │   │   │   │   │   │   ├── BackgroundQueriesStatusComponent.module.css
 │   │   │   │   │   │   └── BackgroundQueriesStatusComponent.tsx
 │   │   │   │   │   ├── characterSheetInstances/
+│   │   │   │   │   │   ├── CharacterRelationshipsComponent.tsx
 │   │   │   │   │   │   └── CharacterSheetInstanceComponent.tsx
 │   │   │   │   │   ├── characterSheetInstancesSelection/
 │   │   │   │   │   │   ├── CharacterSheetInstancesSelectionComponent.module.css
@@ -124,6 +125,7 @@
 │   ├── RequestDto/
 │   │   ├── characters/
 │   │   │   ├── characterSheetInstances/
+│   │   │   │   ├── CharacterRelationshipRequestDto.ts
 │   │   │   │   └── CharacterSheetInstanceRequestDto.ts
 │   │   │   ├── characterSheets/
 │   │   │   │   └── CharacterSheetRequestDto.ts
@@ -138,6 +140,7 @@
 │   │   │   └── CharacterCardRefinementsResponseDto.ts
 │   │   ├── characters/
 │   │   │   ├── characterSheetInstances/
+│   │   │   │   ├── CharacterRelationshipsResponseDto.ts
 │   │   │   │   └── CharacterSheetInstanceResponseDto.ts
 │   │   │   ├── characterSheets/
 │   │   │   │   ├── CharacterSheet.ts

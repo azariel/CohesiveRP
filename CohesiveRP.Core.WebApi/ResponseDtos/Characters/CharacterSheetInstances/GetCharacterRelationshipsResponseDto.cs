@@ -29,6 +29,12 @@ namespace CohesiveRP.Core.WebApi.ResponseDtos.Characters.CharacterSheetInstances
         [JsonPropertyName("targetPersonaId")]
         public string TargetPersonaId { get; set; }
 
+        /// <summary>
+        /// Fingerprint of the content, sent back with an edit so the server can refuse it when the relationship changed in the meantime.
+        /// </summary>
+        [JsonPropertyName("version")]
+        public string Version { get; set; }
+
         [JsonPropertyName("targetName")]
         public string TargetName { get; set; }
 

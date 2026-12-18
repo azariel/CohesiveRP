@@ -63,7 +63,7 @@
   },
   "6": {
     "inputs": {
-        "ckpt_name": "cyberrealisticPony_v170-lol.safetensors"
+        "ckpt_name": "harukiMIX_zit2603.safetensors"
     },
     "class_type": "CheckpointLoaderSimple",
     "_meta": {

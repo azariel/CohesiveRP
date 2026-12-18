@@ -33,6 +33,7 @@ public class UpdateCharacterRelationshipWorkflow : IUpdateCharacterRelationshipW
         }
 
         bool found = false;
+        bool hasChangedSinceLoaded = false;
 
         // Edit on a fresh read of the row, inside the chat's lock, so a running relationship update cannot be overwritten
         bool saved = await storageService.MutateCharacterSheetInstancesAsync(requestDto.ChatId, freshCharacterSheetInstances =>
@@ -44,6 +45,14 @@ public class UpdateCharacterRelationshipWorkflow : IUpdateCharacterRelationshipW
             }
 
             found = true;
+
+            // A relationship update may have run since the edit started: saving the lists as they were loaded would drop its result
+            if (!string.IsNullOrWhiteSpace(requestDto.ExpectedVersion) && requestDto.ExpectedVersion != RelationshipMemoryVersion.Compute(memory))
+            {
+                hasChangedSinceLoaded = true;
+                return Task.FromResult(false);
+            }
+
             CharacterRelationshipEditor.Apply(memory, requestDto.LatentMood, requestDto.OlderInteractionsSummary, requestDto.RecentInteractions, requestDto.DefiningMoments);
             return Task.FromResult(true);
         });
@@ -54,6 +63,15 @@ public class UpdateCharacterRelationshipWorkflow : IUpdateCharacterRelationshipW
             {
                 HttpResultCode = System.Net.HttpStatusCode.NotFound,
                 Message = $"Relationship of characterId [{requestDto.CharacterId}] in chatId [{requestDto.ChatId}] was not found."
+            };
+        }
+
+        if (hasChangedSinceLoaded)
+        {
+            return new WebApiException
+            {
+                HttpResultCode = System.Net.HttpStatusCode.Conflict,
+                Message = "This relationship changed since it was loaded, most likely through a relationship update. Nothing was saved."
             };
         }
 

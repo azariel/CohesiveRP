@@ -14,6 +14,7 @@ const SharedContext = createContext<SharedContextWrapperType<any> | null>(null);
 const EXCLUDED_DEBUG_IP = "192.168.0.64";
 
 function resolveHideAvatars(): boolean {
+  return false;
   const localIp = import.meta.env.VITE_LOCAL_IP?.trim();
   if (!localIp) return true;
   return localIp !== EXCLUDED_DEBUG_IP;

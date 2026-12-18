@@ -9,6 +9,11 @@
         public string LastIncludedMessageId { get; set; }
         public string InRoleplayDateTime { get; set; }
         public List<CharacterRelationshipUpdateTargetValue> Targets { get; set; } = new();
+
+        /// <summary>
+        /// Short ids shown to the model in the prompt (dm1, dm2...) mapped to the real defining moment ids.
+        /// </summary>
+        public Dictionary<string, string> DefiningMomentIds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     public class CharacterRelationshipUpdateTargetValue
