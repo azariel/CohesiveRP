@@ -63,7 +63,7 @@
   },
   "6": {
     "inputs": {
-        "ckpt_name": "harukiMIX_zit2603.safetensors"
+        "ckpt_name": "NovaAnimeILV18.safetensors"
     },
     "class_type": "CheckpointLoaderSimple",
     "_meta": {

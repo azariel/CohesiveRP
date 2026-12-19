@@ -20,25 +20,38 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
     /// </summary>
     public class GlobalSettingsDal : StorageDal, IGlobalSettingsDal
     {
-        private readonly IDbContextFactory<StorageDbContext> contextFactory;
+        private const EnvironmentSelection ENVIRONMENT_SELECTION = EnvironmentSelection.HomeWith2ServersSingleTextInference;
 
-        // Dev-02_WORK_PRIVATE
-        // --- Local
-        private const string LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";// 192.168.100.1
-        private const string LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";// 192.168.100.1
+        private enum EnvironmentSelection
+        {
+            HomeWith2ServersSingleTextInference = 0,
+            HomeWith2ServersDoubleTextInference = 1,
+            HomeWith1ServerMainPC = 2,
+            HomeWith1ServerSecondaryPC = 3,
+            WorkWith1Server = 4,
+        }
+
+        private readonly IDbContextFactory<StorageDbContext> contextFactory;
+        private string LOCAL_MAIN_INFERENCE_SERVER_URL = null;
+        private string LOCAL_SECONDARY_INFERENCE_SERVER_URL = null;
 
         // High TEMP
-        private readonly List<ChatCompletionPresetType> localInferenceServerMainMachineCompletionPresets =
+        private readonly List<ChatCompletionPresetType> localInferenceServerHighTempCompletionPresets =
         [
-            ChatCompletionPresetType.Main,// Main
+            // Main Roleplay
+            ChatCompletionPresetType.Main,
 
+            // -- Toolings --
+            // Dynamic Character Creation
             ChatCompletionPresetType.DynamicCharacterCreation,
             ChatCompletionPresetType.DynamicCharacterSheetCreation,
+
+            // Manual Character Sheet Creation
             ChatCompletionPresetType.SPECIAL_CharacterSheetGeneration,
         ];
 
         // Low TEMP
-        private readonly List<ChatCompletionPresetType> localInferenceServerSecondaryMachineCompletionPresets =
+        private readonly List<ChatCompletionPresetType> localInferenceServerFastLowTempCompletionPresets =
         [
             ChatCompletionPresetType.RelevantSummaries,// PRE+
             ChatCompletionPresetType.SkillChecksInitiator,// PRE
@@ -85,10 +98,40 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
         {
             this.contextFactory = contextFactory;
 
-            Cleanup();
+            SetupRuntimeConfigSelection();
+            CleanupAndGenerateDefault();
         }
 
-        private void Cleanup()
+        private void SetupRuntimeConfigSelection()
+        {
+            switch (ENVIRONMENT_SELECTION)
+            {
+                case EnvironmentSelection.HomeWith2ServersSingleTextInference:
+                    LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";
+                    LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";
+                    break;
+                case EnvironmentSelection.HomeWith2ServersDoubleTextInference:
+                    LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";
+                    LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://127.0.0.1:5001/v1/chat/completions";
+                    break;
+                case EnvironmentSelection.HomeWith1ServerMainPC:
+                    LOCAL_MAIN_INFERENCE_SERVER_URL = "https://127.0.0.1:5001/v1/chat/completions";
+                    LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://127.0.0.1:5001/v1/chat/completions";
+                    break;
+                case EnvironmentSelection.HomeWith1ServerSecondaryPC:
+                    LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";
+                    LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://192.168.0.237:5001/v1/chat/completions";
+                    break;
+                case EnvironmentSelection.WorkWith1Server:
+                    LOCAL_MAIN_INFERENCE_SERVER_URL = "https://192.168.100.1:5001/v1/chat/completions";
+                    LOCAL_SECONDARY_INFERENCE_SERVER_URL = "https://192.168.100.1:5001/v1/chat/completions";
+                    break;
+                default:
+                    throw new NotImplementedException($"Environment Selection [{ENVIRONMENT_SELECTION}] is unhandled.");
+            }
+        }
+
+        private void CleanupAndGenerateDefault()
         {
             using var dbContext = contextFactory.CreateDbContext();
             dbContext.Database.EnsureCreated();
@@ -116,13 +159,13 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             ProviderConfigId = StorageConstants.DEFAULT_LLM_PROVIDER_CONFIG_ID_7,
                             Name = "Local-Inference-Server-Main",
                             AuthBearerValue = "o39[1|'DJp>48ZXKb2[3fFs>!n2|{gsd/dssd",
-                            Model = "Artemis-31B.kcpps",
+                            Model = "Qwen4-35B-A3B-Unbound-Q4_K_M.kcpps",
                             Stream = true,
                             ApiUrl = LOCAL_MAIN_INFERENCE_SERVER_URL,
                             Type = LLMProviderType.OpenAICustom,
                             Priority = LLMProviderPriority.Standard,
                             ConcurrencyLimit = 1,
-                            Tags = localInferenceServerMainMachineCompletionPresets,
+                            Tags = localInferenceServerHighTempCompletionPresets,
                             SamplingSettings = new()
                             {
                                 Temperature = 0.75f,
@@ -170,21 +213,24 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             ProviderConfigId = StorageConstants.DEFAULT_LLM_PROVIDER_CONFIG_ID_8,
                             Name = "Local-Inference-Server-Secondary",
                             AuthBearerValue = "o39[1|'DJp>48ZXKb2[3fFs>!n2|{gsd/dssd",
-                            Model = "Qwen4-35B-A3B.kcpps",
+                            Model = "Qwen4-35B-A3B-Unbound-Q4_K_M.kcpps",
                             Stream = true,
                             ApiUrl = LOCAL_SECONDARY_INFERENCE_SERVER_URL,
                             Type = LLMProviderType.OpenAICustom,
                             Priority = LLMProviderPriority.Standard,
                             ConcurrencyLimit = 1,
-                            Tags = localInferenceServerSecondaryMachineCompletionPresets,
+                            Tags = localInferenceServerFastLowTempCompletionPresets,
                             SamplingSettings = new()
                             {
                                 Temperature = 0.2f,
                                 MinP = 0.05f,
-                                TopP = 1.0f,
-                                TopK = 0,
+                                TopP = 0.95f,
+                                TopK = 20,
                                 XTCProbability = 0.0f,// we certainly don't want to remove the most probable tokens for the secondary inference server as we're running the cohesion tools on this server
-                                DryMultiplier = 0.0f
+                                DryMultiplier = 0.0f,
+                                ChatTemplateKwargs = new ChatTemplateKwargs {
+                                    ReasoningEffort = "off",
+                                },
                             },
                             TimeoutStrategy = new TimeoutStrategy
                             {
