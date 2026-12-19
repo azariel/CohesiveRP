@@ -83,22 +83,10 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharactersMutations
                 return (null, new ShareableContextLink { LinkedBuilder = this });
             }
 
-            // Targets: the other characters currently in the scene, and the player
-            List<CharacterRelationshipUpdateTargetValue> targets = instances
-                .Where(w => w.CharacterSheetInstanceId != owner.CharacterSheetInstanceId && w.CharacterSheet != null && !string.IsNullOrWhiteSpace(w.CharacterId) && w.IsPresentInScene)
-                .Select(s => new CharacterRelationshipUpdateTargetValue { Name = GetCharacterFullName(s.CharacterSheet.FirstName, s.CharacterSheet.LastName), TargetCharacterId = s.CharacterId })
-                .Where(w => !string.IsNullOrWhiteSpace(w.Name))
+            // Candidate targets, filtered once the window is known
+            List<CharacterSheetInstance> otherInstances = instances
+                .Where(w => w.CharacterSheetInstanceId != owner.CharacterSheetInstanceId && w.CharacterSheet != null && !string.IsNullOrWhiteSpace(w.CharacterId))
                 .ToList();
-
-            if (!string.IsNullOrWhiteSpace(personaLinkedToChat?.Name) && !string.IsNullOrWhiteSpace(chatDbModel.PersonaId))
-            {
-                targets.Add(new CharacterRelationshipUpdateTargetValue { Name = personaLinkedToChat.Name, TargetPersonaId = chatDbModel.PersonaId });
-            }
-
-            if (targets.Count <= 0)
-            {
-                return (null, new ShareableContextLink { LinkedBuilder = this });
-            }
 
             HotMessagesDbModel hotMessagesDbModel = await storageService.GetAllHotMessagesAsync(chatDbModel.ChatId);
             List<IMessageDbModel> orderedMessages = hotMessagesDbModel?.Messages?
@@ -142,6 +130,23 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharactersMutations
 
             List<IMessageDbModel> messagesInWindow = orderedMessages.Skip(startIndex).Take(windowCount).ToList();
             if (messagesInWindow.Count <= 0)
+            {
+                return (null, new ShareableContextLink { LinkedBuilder = this });
+            }
+
+            // Targets: the player, the characters in the scene, and those who left it during the window (they left together with the owner, for example)
+            List<CharacterRelationshipUpdateTargetValue> targets = otherInstances
+                .Where(w => w.IsPresentInScene || ResolveIndex(w.LastSeenInSceneMessageId) >= startIndex)
+                .Select(s => new CharacterRelationshipUpdateTargetValue { Name = GetCharacterFullName(s.CharacterSheet.FirstName, s.CharacterSheet.LastName), TargetCharacterId = s.CharacterId })
+                .Where(w => !string.IsNullOrWhiteSpace(w.Name))
+                .ToList();
+
+            if (!string.IsNullOrWhiteSpace(personaLinkedToChat?.Name) && !string.IsNullOrWhiteSpace(chatDbModel.PersonaId))
+            {
+                targets.Add(new CharacterRelationshipUpdateTargetValue { Name = personaLinkedToChat.Name, TargetPersonaId = chatDbModel.PersonaId });
+            }
+
+            if (targets.Count <= 0)
             {
                 return (null, new ShareableContextLink { LinkedBuilder = this });
             }

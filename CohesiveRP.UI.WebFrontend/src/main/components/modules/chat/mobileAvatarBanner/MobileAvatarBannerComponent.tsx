@@ -58,7 +58,6 @@ export default function MobileAvatarBannerComponent() {
         style={{
           width: `${count * 25}%`,
           gridTemplateColumns: `repeat(${count}, 1fr)`,
-          aspectRatio: `${count * AVATAR_W} / ${AVATAR_H}`,
         }}
       >
         {avatars.map((avatar, i) => {
@@ -67,8 +66,19 @@ export default function MobileAvatarBannerComponent() {
               ? getAvatarPathFromCharacterAvatarDefinition(avatar)
               : GetAvatarPathFromChatIdAndAvatarId(chatId, "avatar");
 
+          const firstName = avatar.name?.trim().split(/\s+/)[0] ?? "";
+
           return (
-            <div key={i} className={styles.avatarCell}>
+          <div key={i} className={styles.avatarCell}>
+            <div className={styles.labelSlot}>
+              {firstName && (
+                <span className={`${styles.label} ${styles.nameLabel}`}>
+                  {firstName}
+                </span>
+              )}
+            </div>
+
+            <div className={styles.imageWrap}>
               <img
                 src={src}
                 alt={avatar.name ?? `Character avatar ${i + 1}`}
@@ -76,13 +86,15 @@ export default function MobileAvatarBannerComponent() {
                 onError={makeFallback(chatId)}
               />
               <div className={styles.cellFade} />
+            </div>
+
+            <div className={styles.labelSlot}>
               {avatar.expression && (
-                <span className={styles.expressionLabel}>
-                  {avatar.expression}
-                </span>
+                <span className={styles.label}>{avatar.expression}</span>
               )}
             </div>
-          );
+          </div>
+        );
         })}
       </div>
 

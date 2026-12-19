@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using CohesiveRP.Storage.DataAccessLayer.Settings.ChatCompletionPresets;
+using CohesiveRP.Storage.DataAccessLayer.Settings.ComfyUi;
 using CohesiveRP.Storage.DataAccessLayer.Settings.Features;
 using CohesiveRP.Storage.DataAccessLayer.Settings.LLMProviders;
 using CohesiveRP.Storage.DataAccessLayer.Settings.Summary;
@@ -34,5 +35,8 @@ namespace CohesiveRP.Storage.DataAccessLayer.Settings
 
         [JsonValueConverter]
         public FeaturesSettings FeaturesSettings { get; set; }
+
+        [JsonValueConverter]
+        public ComfyUiSettings ComfyUiSettings { get; set; }
     }
 }

@@ -4,6 +4,7 @@ using CohesiveRP.Common.Configuration;
 using CohesiveRP.Common.Diagnostics;
 using CohesiveRP.Core.ComfyUI;
 using CohesiveRP.Core.ComfyUI.Client;
+using CohesiveRP.Core.ComfyUI.LoadBalancers;
 using CohesiveRP.Core.Services;
 using CohesiveRP.Core.Utils.Characters;
 using CohesiveRP.Storage.DataAccessLayer.Characters.BusinessObjects;
@@ -18,20 +19,20 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
     public class IllustratorMainAvatarsQueriesWorker : BackgroundService
     {
         const int ERROR_DELAY_MS = 30000;
-        const int STANDARD_DELAY_MS = 10000;
+        const int STANDARD_DELAY_MS = 5000;
         private IStorageService storageService;
-        private IComfyUiClient comfyUiClient;
+        private IComfyUiLoadBalancer comfyUiLoadBalancer;
         private ComfyUiEndpointConfig config;
         private const int nbImagesToGenerateDefault = 5;
 
         public IllustratorMainAvatarsQueriesWorker(
             IStorageService storageService,
-            IComfyUiClient comfyUiClient,
+            IComfyUiLoadBalancer comfyUiLoadBalancer,
             ComfyUiEndpointConfig config
         )
         {
             this.storageService = storageService;
-            this.comfyUiClient = comfyUiClient;
+            this.comfyUiLoadBalancer = comfyUiLoadBalancer;
             this.config = config;
         }
 
@@ -49,6 +50,13 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
                 {
                     if(stoppingToken.IsCancellationRequested)
                         return;
+                    
+                    var clientToUse = await comfyUiLoadBalancer.GetNextFreeClientAsync(60000);
+                    if (clientToUse == null)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                        continue;
+                    }
                         
                     // Check if there's any available query to process
                     var (lockedQuery, originalStatus) = await LockNextPendingQueryIfAnyAsync();
@@ -59,24 +67,22 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
                         continue;
                     }
 
-                    using var healthCts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                    bool comfyAvailable = await comfyUiClient.IsAvailableAsync(healthCts.Token);
+                    //if (clientToUse == null)
+                    //{
+                    //    LoggingManager.LogToFile("bd492c4c-e2af-4846-a6cd-fe51c0da84d9", $"ComfyUI is unreachable. Reverting query [{lockedQuery.IllustrationQueryId}] to [{IllustratorQueryStatus.Pending}] and pausing for 10 minutes.");
 
-                    if (!comfyAvailable)
-                    {
-                        LoggingManager.LogToFile("bd492c4c-e2af-4846-a6cd-fe51c0da84d9", $"ComfyUI is unreachable. Reverting query [{lockedQuery.IllustrationQueryId}] to [{IllustratorQueryStatus.Pending}] and pausing for 10 minutes.");
+                    //    lockedQuery.Status = originalStatus;
+                    //    if (!await storageService.UpdateIllustrationQueryAsync(lockedQuery))
+                    //    {
+                    //        LoggingManager.LogToFile("fd8f62ff-99b4-4238-9355-1b2b56a6d816", $"Failed to revert query [{lockedQuery.IllustrationQueryId}] to Pending while ComfyUI was down. It will remain in Processing.");
+                    //    }
 
-                        lockedQuery.Status = originalStatus;
-                        if (!await storageService.UpdateIllustrationQueryAsync(lockedQuery))
-                        {
-                            LoggingManager.LogToFile("fd8f62ff-99b4-4238-9355-1b2b56a6d816", $"Failed to revert query [{lockedQuery.IllustrationQueryId}] to Pending while ComfyUI was down. It will remain in Processing.");
-                        }
+                    //    await Task.Delay(TimeSpan.FromMinutes(10), stoppingToken);
+                    //    continue;
+                    //}
 
-                        await Task.Delay(TimeSpan.FromMinutes(10), stoppingToken);
-                        continue;
-                    }
-
-                    await ProcessBackgroundQueryAsync(lockedQuery, originalStatus);
+                    await ProcessBackgroundQueryAsync(lockedQuery, originalStatus, clientToUse);
+                    clientToUse.UnlockClient();
 
                 } catch (Exception e)
                 {
@@ -86,14 +92,14 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
             }
         }
 
-        private async Task ProcessBackgroundQueryAsync(IllustrationQueryDbModel selectedQuery, IllustratorQueryStatus originalStatus)
+        private async Task ProcessBackgroundQueryAsync(IllustrationQueryDbModel selectedQuery, IllustratorQueryStatus originalStatus, IComfyUiClient comfyUiClient)
         {
             if (selectedQuery == null)
             {
                 return;
             }
 
-            bool result = await RunQueryAgainstImageGeneratorAsync(selectedQuery, originalStatus);
+            bool result = await RunQueryAgainstImageGeneratorAsync(selectedQuery, originalStatus, comfyUiClient);
             if (!result)
             {
                 selectedQuery.Status = IllustratorQueryStatus.Error;
@@ -116,7 +122,7 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
             return;
         }
 
-        private async Task<bool> RunQueryAgainstImageGeneratorAsync(IllustrationQueryDbModel selectedQuery, IllustratorQueryStatus originalStatus)
+        private async Task<bool> RunQueryAgainstImageGeneratorAsync(IllustrationQueryDbModel selectedQuery, IllustratorQueryStatus originalStatus, IComfyUiClient comfyUiClient)
         {
             // TODO: Run the query against ComfyUI (or any other image provider, but let's start with ComfyUI) We should probably have a globalConfig around illustrators to define the type, tags, workflows, variables, etc.
             // TODO: check if comfyUI is ready to process the query
@@ -145,14 +151,14 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
 
                 bool allSucceeded = true;
                 bool atLeastOneGenerated = false;
-                (bool flowControl, bool value) = await GenerateAvatarsForEachOutfitsForEachExpressions(selectedQuery, characterDbModel, characterSheet, 1);
+                (bool flowControl, bool value) = await GenerateAvatarsForEachOutfitsForEachExpressions(selectedQuery, characterDbModel, characterSheet, 1, comfyUiClient);
                 if (!flowControl)
                     return value;
 
                 atLeastOneGenerated = value;
                 if (originalStatus == IllustratorQueryStatus.PartialCompletion)
                 {
-                    (bool flowControl2, bool value2) = await GenerateAvatarsForEachOutfitsForEachExpressions(selectedQuery, characterDbModel, characterSheet, -1);
+                    (bool flowControl2, bool value2) = await GenerateAvatarsForEachOutfitsForEachExpressions(selectedQuery, characterDbModel, characterSheet, -1, comfyUiClient);
                     if (!flowControl2)
                         return value2;
 
@@ -168,7 +174,7 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
             }
         }
 
-        private async Task<(bool flowControl, bool value)> GenerateAvatarsForEachOutfitsForEachExpressions(IllustrationQueryDbModel selectedQuery, CharacterDbModel characterDbModel, CharacterSheet characterSheet, int limitNbAvatarByExpressionToThisNumber)
+        private async Task<(bool flowControl, bool value)> GenerateAvatarsForEachOutfitsForEachExpressions(IllustrationQueryDbModel selectedQuery, CharacterDbModel characterDbModel, CharacterSheet characterSheet, int limitNbAvatarByExpressionToThisNumber, IComfyUiClient comfyUiClient)
         {
             bool atLeastOneGenerated = false;
             foreach (IllustrationMapOutfit outfit in characterDbModel.ImageGenerationConfiguration.IllustrationMapOutfits.Where(o => !string.IsNullOrWhiteSpace(o.IllustratorPromptInjection)))
@@ -189,7 +195,7 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
 
                     string templateJson = await File.ReadAllTextAsync(CoreConstants.WORKFLOW_GENERATE_SOURCE_AVATAR);
 
-                    (bool flowControl, atLeastOneGenerated) = await GenerateSourceAvatars(selectedQuery, characterDbModel, characterSheet, templateJson, outfit);
+                    (bool flowControl, atLeastOneGenerated) = await GenerateSourceAvatars(selectedQuery, characterDbModel, characterSheet, templateJson, outfit, comfyUiClient);
                     if (!flowControl)
                         continue;
                 } else
@@ -203,7 +209,7 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
 
                     string templateJson = await File.ReadAllTextAsync(CoreConstants.WORKFLOW_GENERATE_EXPRESSION_AVATAR);
 
-                    (bool flowControl, atLeastOneGenerated) = await GenerateExpressionAvatars(selectedQuery, characterDbModel, characterSheet, templateJson, outfit, limitNbAvatarByExpressionToThisNumber);
+                    (bool flowControl, atLeastOneGenerated) = await GenerateExpressionAvatars(selectedQuery, characterDbModel, characterSheet, templateJson, outfit, limitNbAvatarByExpressionToThisNumber, comfyUiClient);
                     if (!flowControl)
                         continue;
                 }
@@ -212,7 +218,7 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
             return (flowControl: true, value: default);
         }
 
-        private async Task<(bool flowControl, bool value)> GenerateExpressionAvatars(IllustrationQueryDbModel selectedQuery, CharacterDbModel characterDbModel, CharacterSheet characterSheet, string templateJson, IllustrationMapOutfit outfit, int limitNbAvatarByExpressionToThisNumber)
+        private async Task<(bool flowControl, bool value)> GenerateExpressionAvatars(IllustrationQueryDbModel selectedQuery, CharacterDbModel characterDbModel, CharacterSheet characterSheet, string templateJson, IllustrationMapOutfit outfit, int limitNbAvatarByExpressionToThisNumber, IComfyUiClient comfyUiClient)
         {
             bool atLeastOneGenerated = false;
             string outfitName = outfit.Outfit.ToString().ToLowerInvariant();
@@ -224,6 +230,9 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
 
             foreach (var expressionRawValue in selectedQuery.Expressions)
             {
+                // Push the lock further
+                comfyUiClient.LockClient(DateTime.UtcNow.AddMinutes(3));
+
                 string expression = expressionRawValue.ToString().ToLowerInvariant();
                 string expressionOutFolder = $"{WebConstants.CharactersAvatarFilePath}\\{characterDbModel.Name.ToLowerInvariant()}\\expressions\\{outfitName}\\{expression}";
                 if (!Directory.Exists(expressionOutFolder))
@@ -402,7 +411,7 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
             return (flowControl: true, value: atLeastOneGenerated);
         }
 
-        private async Task<(bool flowControl, bool value)> GenerateSourceAvatars(IllustrationQueryDbModel selectedQuery, CharacterDbModel characterDbModel, CharacterSheet characterSheet, string templateJson, IllustrationMapOutfit outfit)
+        private async Task<(bool flowControl, bool value)> GenerateSourceAvatars(IllustrationQueryDbModel selectedQuery, CharacterDbModel characterDbModel, CharacterSheet characterSheet, string templateJson, IllustrationMapOutfit outfit, IComfyUiClient comfyUiClient)
         {
             bool atLeastOneGenerated = false;
             string rawFolder = $"{WebConstants.CharactersAvatarFilePath}\\{characterDbModel.Name.ToLowerInvariant()}\\raws\\{outfit.Outfit.ToString().ToLowerInvariant()}";
@@ -418,6 +427,9 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
 
             for (int i = 0; i < nbImagesToGenerate; i++)
             {
+                // Push the lock further
+                comfyUiClient.LockClient(DateTime.UtcNow.AddMinutes(3));
+
                 int seedToUse = new Random().Next(1, int.MaxValue);
                 if (!Enum.TryParse(characterSheet.AgeGroupAppearance, out AgeGroupAppearance ageGroupAppearance))
                 {

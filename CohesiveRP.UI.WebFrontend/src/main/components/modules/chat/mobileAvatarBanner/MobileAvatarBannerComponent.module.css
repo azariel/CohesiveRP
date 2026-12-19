@@ -58,12 +58,20 @@
   }
 
   .avatarCell {
-    position: relative;
-    /* aspect-ratio locks each cell independently as a guardrail */
-    aspect-ratio: 832 / 1216;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;            /* lets the ellipsis work inside grid cells */
     overflow: hidden;
     border-radius: 6px;
     background: #0a0f0f;
+  }
+
+  .imageWrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 832 / 1216;
+    overflow: hidden;
+    border-radius: 6px;
   }
 
   .avatarImg {
@@ -91,12 +99,11 @@
 
   /* ── Expression label ── */
   .expressionLabel {
-    position: absolute;
-    bottom: 8px;
-    left: 50%;
-    transform: translateX(-50%);
+    /* no longer absolutely positioned */
+    display: block;
+    align-self: center;
     max-width: calc(100% - 12px);
-
+    margin: 4px 0 2px;
     padding: 2px 8px;
     border-radius: 999px;
 
@@ -110,11 +117,43 @@
 
     color: rgba(220, 245, 245, 0.9);
     background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
     border: 1px solid rgba(0, 188, 188, 0.2);
+  }
 
-    pointer-events: none;
+  /* Fixed-height slot so images line up even when a label is missing */
+  .labelSlot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    min-width: 0;
+    padding: 0 4px;
+  }
+
+  .label {
+    display: block;
+    max-width: 100%;
+    padding: 2px 8px;
+    border-radius: 999px;
+
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    color: rgba(220, 245, 245, 0.9);
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(0, 188, 188, 0.2);
+  }
+
+  /* Names keep their original casing */
+  .nameLabel {
+    text-transform: none;
+    color: rgba(235, 252, 252, 0.95);
+    border-color: rgba(0, 210, 210, 0.35);
   }
 
   @keyframes avatarReveal {

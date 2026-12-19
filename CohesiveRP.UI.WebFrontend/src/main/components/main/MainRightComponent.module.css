@@ -69,6 +69,38 @@
   border-radius: 8px;
 }
 
+.avatarBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.expressionLabel {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  opacity: 0.8;
+  text-align: center;
+}
+
+.smallAvatarBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.smallExpressionLabel {
+  font-size: 0.6875rem;
+  line-height: 1.15;
+  opacity: 0.75;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Hide entirely on mobile */
 @media (max-width: 876px) {
   .body {

@@ -33,6 +33,11 @@
         /// </summary>
         public const int DEFINING_MOMENT_UPDATES_PER_SCORE_POINT = 3;// TODO: make configurable
 
+        /// <summary>
+        /// Minimum impact (1 to 10) an interaction needs to be recorded. Trivial ones would only push the real interactions out of the few recent slots.
+        /// </summary>
+        public const int INTERACTION_MIN_IMPACT = 3;// TODO: make configurable
+
         public const int MAX_INTERACTION_SUMMARY_CHARACTERS = 300;// TODO: make configurable
         public const int MAX_DEFINING_MOMENT_SUMMARY_CHARACTERS = 300;// TODO: make configurable
         public const int MAX_LATENT_MOOD_CHARACTERS = 200;// TODO: make configurable

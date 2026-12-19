@@ -16,6 +16,7 @@ namespace CohesiveRP.Core.ComfyUI.Client
         private readonly string _clientId = Guid.NewGuid().ToString("N");
         private const string MsgExecutionComplete = "execution_complete";
         private const string MsgExecutionError = "execution_error";
+        public DateTime? lockedUntilDateTimeUtc = null;
 
         public ComfyUiClient(ComfyUiEndpointConfig config)
         {
@@ -24,11 +25,14 @@ namespace CohesiveRP.Core.ComfyUI.Client
             _ws = new WebSocketClient();
         }
 
+        public void LockClient(DateTime dateTime) => lockedUntilDateTimeUtc = dateTime;
+        public void UnlockClient() => lockedUntilDateTimeUtc = null;
+
         // ------------------------------------------------------------------ //
         //  Connection
         // ------------------------------------------------------------------ //
 
-        public async Task ConnectAsync(CancellationToken cancellationToken)
+        public async Task ConnectAsync(CancellationToken cancellationToken, bool logErrors = true)
         {
             // A ClientWebSocket is single-use: once it leaves the None/Open state
             // it cannot be reconnected. Recreate it whenever it's stale.
@@ -45,7 +49,7 @@ namespace CohesiveRP.Core.ComfyUI.Client
                     .Replace("http://", "ws://", StringComparison.OrdinalIgnoreCase)
                     + $"/ws?clientId={_clientId}");
 
-                await _ws.ConnectAsync(wsUri, cancellationToken);
+                await _ws.ConnectAsync(wsUri, cancellationToken, logErrors);
             }
         }
 
@@ -207,6 +211,9 @@ namespace CohesiveRP.Core.ComfyUI.Client
         {
             try
             {
+                if (DateTime.UtcNow < lockedUntilDateTimeUtc)
+                    return false;
+
                 string response = await _http.GetAsync($"{_baseUrl}/system_stats", cancellationToken);
                 // Any non-throwing response with a JSON body counts as healthy
                 using var doc = JsonDocument.Parse(response);

@@ -43,7 +43,7 @@ namespace CohesiveRP.Common.Websocket
         /// Opens the WebSocket connection to <paramref name="uri"/>.
         /// Call this once before any send/receive operation.
         /// </summary>
-        public async Task ConnectAsync(Uri uri, CancellationToken cancellationToken)
+        public async Task ConnectAsync(Uri uri, CancellationToken cancellationToken, bool logErrors)
         {
             ThrowIfDisposed();
 
@@ -52,21 +52,33 @@ namespace CohesiveRP.Common.Websocket
                 await _socket.ConnectAsync(uri, cancellationToken);
             } catch (OperationCanceledException)
             {
-                LoggingManager.LogToFile(
-                    "150cc3a3-1112-443f-afd2-402846240166",
-                    $"[{nameof(WebSocketClient)}.{nameof(ConnectAsync)}] cancelled while connecting to [{uri}].");
+                if (logErrors)
+                {
+                    LoggingManager.LogToFile(
+                        "150cc3a3-1112-443f-afd2-402846240166",
+                        $"[{nameof(WebSocketClient)}.{nameof(ConnectAsync)}] cancelled while connecting to [{uri}].");
+                }
+
                 throw;
             } catch (WebSocketException ex)
             {
-                LoggingManager.LogToFile(
-                    "dd470db0-27f0-442e-93c3-703a72b174ea",
-                    $"[{nameof(WebSocketClient)}.{nameof(ConnectAsync)}] WebSocket error connecting to [{uri}].", ex);
+                if (logErrors)
+                {
+                    LoggingManager.LogToFile(
+                        "dd470db0-27f0-442e-93c3-703a72b174ea",
+                        $"[{nameof(WebSocketClient)}.{nameof(ConnectAsync)}] WebSocket error connecting to [{uri}].", ex);
+                }
+
                 throw;
             } catch (Exception ex)
             {
-                LoggingManager.LogToFile(
-                    "4a0ad618-29cf-44c8-b073-a52aa13733ae",
-                    $"[{nameof(WebSocketClient)}.{nameof(ConnectAsync)}] Unhandled exception connecting to [{uri}].", ex);
+                if (logErrors)
+                {
+                    LoggingManager.LogToFile(
+                        "4a0ad618-29cf-44c8-b073-a52aa13733ae",
+                        $"[{nameof(WebSocketClient)}.{nameof(ConnectAsync)}] Unhandled exception connecting to [{uri}].", ex);
+                }
+
                 throw;
             }
         }

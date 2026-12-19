@@ -62,6 +62,7 @@ using CohesiveRP.Storage.DataAccessLayer.SceneTracker;
 using CohesiveRP.Storage.DataAccessLayer.Settings;
 using CohesiveRP.Storage.DataAccessLayer.Summary.Short;
 using CohesiveRP.Storage.DataAccessLayer.Users;
+using CohesiveRP.Core.ComfyUI.LoadBalancers;
 
 namespace CohesiveRP.Core.WebApi
 {
@@ -215,7 +216,8 @@ namespace CohesiveRP.Core.WebApi
             //services.AddSingleton<ComfyUiEndpointConfig>(/* from appsettings */);
             //services.AddSingleton<IWorkflowInjector>(_ => new MainAvatarWorkflowInjector(templateJson));
             services.AddSingleton<ComfyUiEndpointConfig>(new ComfyUiEndpointConfig());
-            services.AddSingleton<IComfyUiClient, ComfyUiClient>();
+            //services.AddSingleton<IComfyUiClient, ComfyUiClient>();
+            services.AddSingleton<IComfyUiLoadBalancer, ComfyUiLoadBalancer>();
             //services.AddSingleton<IComfyUiAvatarService, ComfyUiAvatarService>();
 
             // Default Json options

@@ -2,7 +2,9 @@
 {
     public interface IComfyUiClient : IDisposable
     {
-        Task ConnectAsync(CancellationToken cancellationToken);
+        void LockClient(DateTime dateTime);
+        void UnlockClient();
+        Task ConnectAsync(CancellationToken cancellationToken, bool logErrors = true);
         Task<string> SubmitAsync(string workflowApiJson, CancellationToken cancellationToken);
         Task<ComfyUiOutputFile> WaitAsync(string promptId, string nodeSaveImage, CancellationToken cancellationToken);
         Task<byte[]> DownloadAsync(ComfyUiOutputFile file, CancellationToken cancellationToken);

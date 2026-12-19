@@ -22,7 +22,7 @@ namespace CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations
 
             bool changed = false;
 
-            if (update.NewInteraction != null && !string.IsNullOrWhiteSpace(update.NewInteraction.Summary))
+            if (update.NewInteraction != null && !string.IsNullOrWhiteSpace(update.NewInteraction.Summary) && update.NewInteraction.Impact >= CharacterRelationshipConstants.INTERACTION_MIN_IMPACT)
             {
                 changed |= AddInteraction(memory, update, windowLastMessageId, inRoleplayDateTime);
             }

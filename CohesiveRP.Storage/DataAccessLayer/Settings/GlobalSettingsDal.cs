@@ -145,6 +145,15 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                 {
                     GlobalSettingsId = Guid.NewGuid().ToString(),
                     CreatedAtUtc = DateTime.UtcNow,
+                    ComfyUiSettings = new()
+                    {
+                        ExecutionTimeoutMinutes = 15,
+                        ComfyUIServerUrls = [
+                            "http://127.0.0.1:8188",
+                            "http://192.168.0.237:8188",
+                            "http://192.168.100.1:8188",
+                        ],
+                    },
                     FeaturesSettings = new()
                     {
                         EnableRelevantSummariesFeature = true,
@@ -169,7 +178,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             SamplingSettings = new()
                             {
                                 Temperature = 0.75f,
-                                MinP = 0.03f,
+                                MinP = 0.05f,
                                 TopP = 0.95f,
                                 RepetitionPenalty = 1.0f,
                                 RepetitionPenaltyRange = 1024,
