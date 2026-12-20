@@ -56,7 +56,8 @@ export default function MobileAvatarBannerComponent() {
       <div
         className={styles.strip}
         style={{
-          width: `${count * 25}%`,
+          width: `100%`,
+          height: `100%`,
           gridTemplateColumns: `repeat(${count}, 1fr)`,
         }}
       >

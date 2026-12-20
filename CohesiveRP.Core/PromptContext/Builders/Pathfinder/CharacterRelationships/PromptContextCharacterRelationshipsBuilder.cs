@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using CohesiveRP.Common.BusinessObjects;
+using CohesiveRP.Common.Diagnostics;
 using CohesiveRP.Core.LLMProviderProcessors.Pathfinder.CharactersMutations;
 using CohesiveRP.Core.PromptContext.Abstractions;
 using CohesiveRP.Core.PromptContext.Utils;
@@ -80,6 +81,7 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharacterRelationshi
             List<CharacterSheetInstance> inScene = await CharactersInSceneResolver.ResolveAsync(storageService, chatDbModel, charactersAvailableInChat);
             if (inScene.Count <= 0)
             {
+                LogOutcome("no character is in the scene");
                 return (null, link);
             }
 
@@ -94,8 +96,11 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharacterRelationshi
             string relationships = RenderWithinBudget(views);
             if (string.IsNullOrWhiteSpace(relationships))
             {
+                LogOutcome($"nothing to inject: {inScene.Count} character(s) in the scene, {enteringInstanceIds.Count} in their entry window, {inScene.Sum(s => s.RelationshipMemories?.Count ?? 0)} memories held, none eligible (the persona and the characters in the scene are the only targets, and a pair without a defining moment shows only during the entry window)");
                 return (null, link);
             }
+
+            LogOutcome($"injected {views.Count} view(s), {relationships.Length} characters: {string.Join(", ", views.Select(s => $"{s.OwnerName} about {s.TargetName}"))}");
 
             string format = promptContextFormatElement?.Options?.Format;
             string formatted = !string.IsNullOrWhiteSpace(format) && format.Contains("{{relationships}}")
@@ -103,6 +108,11 @@ namespace CohesiveRP.Core.PromptContext.Builders.Pathfinder.CharacterRelationshi
                 : relationships;
 
             return ($"{formatted.InjectMacros(personaLinkedToChat?.Name, charactersLinkedToChat?.FirstOrDefault()?.Name)}{Environment.NewLine}{Environment.NewLine}", link);
+        }
+
+        private void LogOutcome(string outcome)
+        {
+            LoggingManager.LogToFile("6ed93d3c-f36e-497e-b99e-1dda818f739a", $"Character relationships element for chat [{chatDbModel?.ChatId}]: {outcome}.", logVerbosity: LoggingManager.LogVerbosity.Verbose);
         }
 
         /// <summary>
