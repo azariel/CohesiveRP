@@ -373,6 +373,7 @@
 }
 
 .characterDescriptionLabel {
+  overflow-wrap: anywhere;
   text-align: left;
   padding-top: 0.5em;
   color: rgba(192, 192, 210, 0.72);

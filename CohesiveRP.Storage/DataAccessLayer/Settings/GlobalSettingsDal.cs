@@ -41,13 +41,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             // Main Roleplay
             ChatCompletionPresetType.Main,
 
-            // -- Toolings --
-            // Dynamic Character Creation
-            ChatCompletionPresetType.DynamicCharacterCreation,
-            ChatCompletionPresetType.DynamicCharacterSheetCreation,
-
-            // Manual Character Sheet Creation
-            ChatCompletionPresetType.SPECIAL_CharacterSheetGeneration,
+            
         ];
 
         // Low TEMP
@@ -84,6 +78,14 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             ChatCompletionPresetType.CharacterCardPersonalityRefinement,
             ChatCompletionPresetType.CharacterCardConciseDescriptionRefinement,
             ChatCompletionPresetType.CharacterCardGreetingRefinement,
+
+            // -- Toolings --
+            // Dynamic Character Creation
+            ChatCompletionPresetType.DynamicCharacterCreation,
+            ChatCompletionPresetType.DynamicCharacterSheetCreation,
+
+            // Manual Character Sheet Creation
+            ChatCompletionPresetType.SPECIAL_CharacterSheetGeneration,
         ];
 
         private readonly List<ChatCompletionPresetType> GLMthinkCompletionPresets = [];
@@ -136,6 +138,20 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
             using var dbContext = contextFactory.CreateDbContext();
             dbContext.Database.EnsureCreated();
 
+            // Handle dev-mode
+            bool DevModeEnabled = dbContext.GlobalSettings?.FirstOrDefault()?.FeaturesSettings?.DevMode ?? false;
+            if (DevModeEnabled)
+            {
+                // remove both the globalSettings and the chatCompletionPresets
+                dbContext.GlobalSettings.RemoveRange(dbContext.GlobalSettings);
+
+                if (dbContext.ChatCompletionPresets.Count() > 0)
+                    dbContext.ChatCompletionPresets.RemoveRange(dbContext.ChatCompletionPresets);
+
+                dbContext.SaveChanges();
+            }
+            // ---------------
+
             int GlobalSettings = dbContext.GlobalSettings.Count();
 
             if (GlobalSettings <= 0)
@@ -156,6 +172,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                     },
                     FeaturesSettings = new()
                     {
+                        DevMode = true,// refresh dev-variables when starting the projects
                         EnableRelevantSummariesFeature = true,
                         EnableCharacterCardRefinements = true,
                         EnableComfyUI = true,
@@ -168,7 +185,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             ProviderConfigId = StorageConstants.DEFAULT_LLM_PROVIDER_CONFIG_ID_7,
                             Name = "Local-Inference-Server-Main",
                             AuthBearerValue = "o39[1|'DJp>48ZXKb2[3fFs>!n2|{gsd/dssd",
-                            Model = "Qwen4-35B-A3B-Unbound-Q4_K_M.kcpps",
+                            Model = "TheDrummer_Amuse-Glummer-30B-v1-Q4_K_M.kcpps",
                             Stream = true,
                             ApiUrl = LOCAL_MAIN_INFERENCE_SERVER_URL,
                             Type = LLMProviderType.OpenAICustom,
@@ -177,14 +194,14 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             Tags = localInferenceServerHighTempCompletionPresets,
                             SamplingSettings = new()
                             {
-                                Temperature = 0.75f,
+                                Temperature = 0.85f,
                                 MinP = 0.05f,
                                 TopP = 0.95f,
                                 RepetitionPenalty = 1.0f,
                                 RepetitionPenaltyRange = 1024,
                                 DryMultiplier = 0.5f,
                                 DryAllowedLength = 3,
-                                TopK = 20,// 64 for Gemma4, 20 for Qwen4
+                                TopK = 64,// 64 for Gemma4, 20 for Qwen4
                                 //XTCProbability = 0.0f,
                                 //XTCTreshold = 0.1f,
                                 ChatTemplateKwargs = new ChatTemplateKwargs {
@@ -222,7 +239,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Users
                             ProviderConfigId = StorageConstants.DEFAULT_LLM_PROVIDER_CONFIG_ID_8,
                             Name = "Local-Inference-Server-Secondary",
                             AuthBearerValue = "o39[1|'DJp>48ZXKb2[3fFs>!n2|{gsd/dssd",
-                            Model = "Qwen4-35B-A3B-Unbound-Q4_K_M.kcpps",
+                            Model = "Qwen4-35B-A3B-Q8.kcpps",
                             Stream = true,
                             ApiUrl = LOCAL_SECONDARY_INFERENCE_SERVER_URL,
                             Type = LLMProviderType.OpenAICustom,

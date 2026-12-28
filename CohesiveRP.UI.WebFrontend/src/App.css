@@ -22,6 +22,7 @@
 }
 
 .bodyControlCenter {
+  min-width: 0; /* lets long text shrink or wrap instead of widening the column */
   flex: 0 0 50%;/* This must match MainHeader.module.css '.iconRow' 'width' value ! */
 }
 

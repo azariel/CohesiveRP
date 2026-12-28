@@ -9,8 +9,8 @@ import {
 } from "../../../../../utils/avatarUtils";
 
 /** Native dimensions of avatar images. Adjust if they ever change. */
-const AVATAR_W = 832;
-const AVATAR_H = 1216;
+// const AVATAR_W = 832;
+// const AVATAR_H = 1216;
 
 export default function MobileAvatarBannerComponent() {
   

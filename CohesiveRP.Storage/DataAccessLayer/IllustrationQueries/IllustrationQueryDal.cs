@@ -31,7 +31,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.IllustrationQueries
             dbContext.IllustrationQueries.Where(w => w.Status == IllustratorQueryStatus.Completed || w.Status == IllustratorQueryStatus.Error).ExecuteDelete();
 
             // Reset InProgress queries
-            var inProgressQueries = dbContext.IllustrationQueries.Where(w => w.Status == IllustratorQueryStatus.Processing).ToList();
+            var inProgressQueries = dbContext.IllustrationQueries.Where(w => w.Status == IllustratorQueryStatus.Processing || w.Status == IllustratorQueryStatus.Error).ToList();
             foreach (var item in inProgressQueries)
             {
                 item.Status = IllustratorQueryStatus.Pending;

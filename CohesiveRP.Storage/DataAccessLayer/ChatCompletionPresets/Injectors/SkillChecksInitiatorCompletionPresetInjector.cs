@@ -59,7 +59,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.ChatCompletionPresets.Injectors
                                 Enabled = true,
                                 Options = new PromptContextFormatElementOptions
                                 {
-                                    Format = "<behavioral_instruction>\r\nYou may only include the actions that is proven in the text you were provided. For example, if a character says that they are being truthful, to infer a Deception action, you *MUST* be able to prove that they are lying. Otherwise, avoid including those actions in your final analysis.\r\nYour response must ONLY contain the resulting JSON.\r\nThink and focus on your task so you can get logical and realistic elements that can be backed by proof from the story context.\r\n<behavioral_instruction>",
+                                    Format = "<behavioral_instruction>\r\nYou may only include the actions that is proven in the text you were provided. For example, if a character says that they are being truthful, to infer a Deception action, you *MUST* be able to prove that they are lying. Otherwise, avoid including those actions in your final analysis. For a character to have a stealth check, he must attempt to be stealthy or deceitful.\r\nYour response must ONLY contain the resulting JSON.\r\nThink and focus on your task so you can get logical and realistic elements that can be backed by proof from the story context.\r\n<behavioral_instruction>",
                                 }
                             }
                         }
