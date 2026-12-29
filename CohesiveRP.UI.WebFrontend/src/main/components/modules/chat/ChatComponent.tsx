@@ -1,5 +1,6 @@
 import styles from "./ChatComponent.module.css";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import ChatMessageComponent from "./message/ChatMessageComponent";
 import UserInputComponent from "./userInput/UserInputComponent";
 import { deleteFromServerApiAsync, getFromServerApiAsync, postToServerApiAsync, putToServerApiAsync } from "../../../../utils/http/HttpRequestHelper";
@@ -12,7 +13,8 @@ import { useGreetingSelector } from "../../../hooks/useGreetingSelector";
 /* Store */
 import { sharedContext } from '../../../../store/AppSharedStoreContext';
 import type { SharedContextChatType } from "../../../../store/SharedContextChatType";
-import { useChatMessages } from "../../../../store/MessagesStoreContext";
+import { useChatDiceRolls, useChatMessages } from "../../../../store/MessagesStoreContext";
+import DiceRollsComponent from "./diceRoll/DiceRollsComponent";
 import SceneTrackerComponent from "./sceneTracker/SceneTrackerComponent";
 import ChatRollsComponent from "./chatRolls/ChatRollsComponent";
 import InteractiveUserInputComponent from "./interactiveUserInput/InteractiveUserInputComponent";
@@ -28,6 +30,7 @@ export default function ChatComponent() {
   const { activeModule, setActiveModule } = sharedContext<SharedContextChatType>();
   const [messages, setMessages] = useChatMessages(activeModule?.chatId);
   const didComponentMountAlready = useRef(false);
+  const [diceRolls] = useChatDiceRolls(activeModule?.chatId);
 
 const {
     queries: backgroundQueries,
@@ -151,6 +154,9 @@ const {
   setActiveModule((prev) =>
     prev ? { ...prev, mainQueryId: response.mainQueryId, latestPlayerDescription: undefined } : prev
   );
+
+  // The poller stops when idle: restart it to follow the regeneration.
+  triggerBackgroundQueriesPoll();
 };
 
   const handleDeleteMessage = async (messageId: string) => {
@@ -165,6 +171,13 @@ const {
 
   return (
     <main className={styles.chatComponent}>
+      {/* Portal: the compact view must also cover the modals, which render in document.body. */}
+      {createPortal(
+        <div className={styles.compactView}>
+          <BackgroundQueriesStatusComponent queries={backgroundQueries} />
+        </div>,
+        document.body
+      )}
       {activeModule?.chatSubView === "characterSheetInstances" && activeModule?.chatId ? (
         <div className={styles.chatSubViewContainer}>
           {selectedInstanceCharacter ? (
@@ -185,6 +198,7 @@ const {
         </div>
       ) : (
         <div className={styles.messagesContainer} ref={messagesRef}>
+          <DiceRollsComponent rolls={diceRolls} afterMessageId={null} />
           {messages.length > 0 ? (
             messages.map((message, index) => {
               const isLastMessage = index === messages.length - 1;
@@ -210,6 +224,7 @@ const {
                     onSwipe={handleSwipeMessage}
                     onDelete={handleDeleteMessage}
                   />
+                  <DiceRollsComponent rolls={diceRolls} afterMessageId={message.messageId} />
                 </Fragment>
               );
             })

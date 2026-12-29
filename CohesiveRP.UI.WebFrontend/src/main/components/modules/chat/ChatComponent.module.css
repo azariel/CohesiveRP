@@ -78,3 +78,30 @@
 .messagesContainer.scrolling::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.4);
 }
+
+/* Compact view: a window 100px high or less shows only the background queries.
+   The chat stays mounted underneath, so reply tracking and scroll position survive. */
+.compactView {
+  display: none;
+}
+
+@media (max-height: 175px) {
+  .compactView {
+    position: fixed;
+    inset: 0;
+    z-index: 1100; /* above the header and the modals */
+    display: flex;
+    overflow-y: auto;
+    background-color: #111111;
+  }
+
+  .compactView > * {
+    margin: auto;
+  }
+
+  /* Keeps the covered chat out of keyboard focus. */
+  .messagesContainer,
+  .chatSubViewContainer {
+    visibility: hidden;
+  }
+}

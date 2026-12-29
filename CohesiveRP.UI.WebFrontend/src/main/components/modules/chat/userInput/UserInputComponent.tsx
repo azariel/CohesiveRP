@@ -15,7 +15,10 @@ import { TEMP_AI_REPLY_MESSAGE_ID_WHEN_GENERATING_MAIN_QUERY } from "../../../..
 import { sharedContext } from '../../../../../store/AppSharedStoreContext';
 import type { SharedContextChatType } from "../../../../../store/SharedContextChatType";
 import type { ChatMessageResponseDto } from "../../../../../ResponsesDto/chat/ChatMessageResponseDto";
-import { useChatMessages } from "../../../../../store/MessagesStoreContext";
+import { useChatDiceRolls, useChatMessages } from "../../../../../store/MessagesStoreContext";
+import InputActionsMenuComponent from "./InputActionsMenuComponent";
+import type { InputAction } from "./InputActionsMenuComponent";
+import { DICE_SIDES } from "../../../../../utils/diceUtils";
 import type { BackgroundQuery } from "../../../../../ResponsesDto/chat/BusinessObjects/BackgroundQuery";
 import type { BackgroundQueryResponseDto } from "../../../../../ResponsesDto/chat/BackgroundQueryResponseDto";
 
@@ -46,6 +49,7 @@ export default function UserInputComponent({ messagesRef, backgroundQueries, bac
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [messages, setMessages] = useChatMessages(activeModule?.chatId);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [, rollDice] = useChatDiceRolls(activeModule?.chatId);
   const [hoveringSendBtn, setHoveringSendBtn] = useState(false);
   const [isInputBlockedDueToServer, setIsInputBlockedDueToServer] = useState(false);
   const [sendMessageQueryStatus, setSendMessageQueryStatus] = useState("");
@@ -196,7 +200,7 @@ export default function UserInputComponent({ messagesRef, backgroundQueries, bac
             updated[idx] = realMessageFromStorage.messageObj;
             updated[idx].messageIndex = index;
           } else {
-            updated[idx].messageId = linkedId ?? "";
+            updated[idx] = { ...updated[idx], messageId: linkedId ?? "" };
           }
           updated[idx].startFocusedGenerationDateTimeUtc = startFocused ?? "";
           updated[idx].endFocusedGenerationDateTimeUtc = endFocused ?? "";
@@ -473,10 +477,26 @@ const adjustTextareaHeight = () => {
     // TODO: cancel and then setIsInputBlockedDueToServer(false)
   };
 
+  const handleRollDice = (sides: number) => {
+    rollDice(sides);
+    UpdateInputControlState();
+
+    requestAnimationFrame(() => {
+      if (messagesRef?.current) messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+    });
+  };
+
+  const inputActions: InputAction[] = [
+    {
+      label: "Roll dice",
+      options: DICE_SIDES.map((sides) => ({ label: `1d${sides}`, onSelect: () => handleRollDice(sides) })),
+    },
+  ];
+
   return (
     <main className={styles.userInputComponent}>
       <div className={styles.inputContainer}>
-        <HiChip className={styles.autoCorrectIcon} />
+        <InputActionsMenuComponent icon={<HiChip className={styles.autoCorrectIcon} />} actions={inputActions} />
         <div className={styles.inputAutoCorrectSeparator} />
         <div className={styles.inputControlContainer}>
           <textarea className={styles.inputControl} rows={1} ref={textareaRef} onChange={handleInput} value={localInput} placeholder="Type a message..."/>

@@ -30,4 +30,6 @@ Two React Context providers mounted in `App.tsx` (`AppSharedStoreProvider` > `Me
 
 The temporary reply: while the AI is generating, the list ends with a fake message whose id is `TEMP_AI_REPLY_MESSAGE_ID_WHEN_GENERATING_MAIN_QUERY` (`main/Constants.ts`); its content is replaced by streamed query content, then the whole object by the real stored message once the query is terminal. Never persist or send this message; treat it specially in any new message UI (edit/delete/swipe are disabled for it).
 
+Dice rolls: the same provider keeps the manual rolls of each chat (`useChatDiceRolls(chatId)`), in memory only. Each roll holds `afterMessageId`. Every message update re-anchors the rolls (`utils/diceUtils.ts`), because a temporary reply or a swipe replaces the message id. Updaters must therefore not mutate `messageId` in place.
+
 Please suggest updates to this file when the context shape or navigation behaviour changes.

@@ -57,6 +57,9 @@
 │   │   │   │   │   ├── chatRolls/
 │   │   │   │   │   │   ├── ChatRollsComponent.module.css
 │   │   │   │   │   │   └── ChatRollsComponent.tsx
+│   │   │   │   │   ├── diceRoll/
+│   │   │   │   │   │   ├── DiceRollsComponent.module.css
+│   │   │   │   │   │   └── DiceRollsComponent.tsx
 │   │   │   │   │   ├── interactiveUserInput/
 │   │   │   │   │   │   ├── InteractiveUserInputComponent.module.css
 │   │   │   │   │   │   └── InteractiveUserInputComponent.tsx
@@ -70,6 +73,8 @@
 │   │   │   │   │   │   ├── SceneTrackerComponent.module.css
 │   │   │   │   │   │   └── SceneTrackerComponent.tsx
 │   │   │   │   │   ├── userInput/
+│   │   │   │   │   │   ├── InputActionsMenuComponent.module.css
+│   │   │   │   │   │   ├── InputActionsMenuComponent.tsx
 │   │   │   │   │   │   ├── UserInputComponent.module.css
 │   │   │   │   │   │   └── UserInputComponent.tsx
 │   │   │   │   │   ├── ChatComponent.module.css
@@ -220,6 +225,7 @@
 │   │   ├── characterUtils.ts
 │   │   ├── CLAUDE.md
 │   │   ├── DateUtils.ts
+│   │   ├── diceUtils.ts
 │   │   ├── fontSizeUtils.tsx
 │   │   ├── HighlightText.module.css
 │   │   ├── HighlightText.tsx

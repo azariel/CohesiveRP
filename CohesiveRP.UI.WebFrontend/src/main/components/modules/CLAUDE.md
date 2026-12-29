@@ -23,6 +23,8 @@ Create/edit/delete screens follow one pattern: selection screen fetches the list
 ## The chat module (the core of the app)
 Composition (`ChatComponent`): message list (`message/ChatMessageComponent`) with, before the last message, `MobileAvatarBanner` + `SceneTracker`; then the bottom stack `InteractiveUserInput`, `ChatRolls`, `BackgroundQueriesStatus`, `UserInput`. The header can switch it to the sub-view `characterSheetInstances` (`CharacterSheetInstancesSelection` -> `CharacterSheetInstance`, the per-chat *living* sheets; reuse the form from `characters/characterSheets/shared`).
 
+**Compact view**: when the window is 100px high or less, `ChatComponent` shows only `BackgroundQueriesStatus` (CSS media query, portal to `document.body`). The chat stays mounted and hidden, because `UserInput` tracks the reply: never unmount it for this view.
+
 ### A turn, from the UI's side
 1. `ChatComponent` mounts: `GET messages/hot` -> store; sets `nbColdMessages` and `hotMessagesLoaded`. The poller (`useBackgroundQueriesPoller`) waits for `hotMessagesLoaded` so its first fetch cannot race the message load.
 2. User sends: `UserInputComponent` POSTs the message. The backend stores it and queues the whole pipeline; response gives the stored player message and `mainQueryId`. The UI appends the player message plus a **temp AI message** (`TEMP_AI_REPLY_MESSAGE_ID_WHEN_GENERATING_MAIN_QUERY`), stores `mainQueryId` in `activeModule`, and calls `triggerBackgroundQueriesPoll()`.
@@ -34,14 +36,15 @@ Keep GENERATION_TAGS and `getTagsLabel` in sync with `BackgroundQuerySystemTags`
 
 ### Message actions (in `ChatComponent`)
 - **Edit** (double-click, only if not summarized and among the last 3 messages): `PUT`; summarized messages are frozen because summaries were derived from them.
-- **Swipe** (regenerate, last message only): `POST .../swipe` returns a new `mainQueryId`; the last message becomes the temp message.
+- **Swipe** (regenerate, last message only): `POST .../swipe` returns a new `mainQueryId`; the last message becomes the temp message. `ChatComponent` then restarts the poller, which may be idle.
 - **Delete** (last message only): backend also resets derived state (rolls, scene tracker). 
 - **View prompt** (flask icon): `GET api/chat/{id}/prompt` shows the real prompt of a tag without calling an LLM; useful to debug presets.
 - Generation durations (focused = LLM call, total = turn) come from the message's date fields and `DateUtils`.
 
 ### Side panels
 - `SceneTracker`: collapsible editable text of the scene state (who/where/when/outfits/expressions); `PUT` to hand-correct it, "Refresh" posts a force-refresh (backend side is flagged TODO). Fetches on mount and on `sceneTrackerRefreshToken`.
-- `ChatRolls`: shows the backend's skill-check dice per character (value + bonus, tier colours), counter-rolls of characters in the scene (`vs`), and the reasoning "guides". Display only; rolls are decided by the backend and injected in the main prompt.
+- **Manual dice**: the icon left of the input opens `InputActionsMenu` (`Roll dice` -> 1d20 ... 1d4). `DiceRolls` shows each result after the message that was last at roll time. Frontend only: the backend and the prompt never see these rolls, and a page refresh removes them (see `store/CLAUDE.md`).
+- `ChatRolls`: shows the backend's skill-check dice per character (value + bonus, tier colours), counter-rolls of characters in the scene (`vs`), and the reasoning "guides". Display only; these rolls are decided by the backend and injected in the main prompt.
 - `InteractiveUserInput`: questions the backend asks (today: *NewCharacterDetected* - create the character?). Accept/Refuse `PUT`s `userChoice` with status `Pending`, which is what unblocks the backend creation worker; optimistic hide with rollback on error. Fetched on mount and on its refresh token; merges (never drops) already shown queries.
 - `BackgroundQueriesStatus`: hides `Completed` queries; unknown statuses are orange by design.
 - `MobileAvatarBanner`: the avatars of the latest message, for narrow screens where the side columns are hidden.

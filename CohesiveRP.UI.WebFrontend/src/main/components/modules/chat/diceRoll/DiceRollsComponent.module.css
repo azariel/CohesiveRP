@@ -1,0 +1,22 @@
+.diceRoll {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45em;
+    font-size: 0.8em;
+    color: #777;
+}
+
+/* Thin rules on both sides keep the roll discreet but easy to locate. */
+.diceRoll::before,
+.diceRoll::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: #2e2e2e;
+}
+
+.diceRollValue {
+    color: #3484e0;
+    font-size: 1.15em;
+}

@@ -1,0 +1,76 @@
+.actionsMenu {
+    position: relative;
+    display: flex;
+}
+
+/* 'all: unset' drops the global button theme. */
+.trigger {
+    all: unset;
+    display: flex;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+.trigger:hover > svg,
+.trigger[aria-expanded="true"] > svg {
+    color: #3484e0;
+}
+
+/* The global 'button:focus' outline outranks 'all: unset'. */
+.trigger:focus:not(:focus-visible),
+.menuItem:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.trigger:focus-visible,
+.menuItem:focus-visible {
+    outline: 2px solid #3484e0;
+    outline-offset: -2px;
+}
+
+.menu {
+    position: absolute;
+    bottom: calc(100% + 0.5em);
+    left: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    padding: 0.25em;
+    background-color: rgb(27, 27, 27);
+    border: 1px solid #2e2e2e;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    white-space: nowrap;
+    font-size: 0.9em;
+}
+
+.actionRow {
+    position: relative;
+}
+
+/* Two columns keep the menu low: in a short chat the input sits close to the header. */
+.subMenu {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    bottom: -0.25em;
+    left: calc(100% + 0.5em);
+    font-size: 1em;
+}
+
+.menuItem {
+    all: unset;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8em;
+    padding: 0.35em 0.8em;
+    border-radius: 6px;
+    color: rgb(172, 172, 172);
+    cursor: pointer;
+}
+
+.menuItem:hover,
+.menuItem[aria-expanded="true"] {
+    color: #3484e0;
+    background-color: rgba(52, 132, 224, 0.08);
+}
