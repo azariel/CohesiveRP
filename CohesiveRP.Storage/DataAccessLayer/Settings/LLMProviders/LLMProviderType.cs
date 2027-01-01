@@ -3,5 +3,6 @@
     public enum LLMProviderType
     {
         OpenAICustom = 0,
+        KoboldCpp = 1,
     }
 }

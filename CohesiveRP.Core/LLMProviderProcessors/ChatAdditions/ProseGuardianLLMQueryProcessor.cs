@@ -1,4 +1,5 @@
-﻿using CohesiveRP.Common.Diagnostics;
+﻿using CohesiveRP.Common.BusinessObjects;
+using CohesiveRP.Common.Diagnostics;
 using CohesiveRP.Core.LLMProviderManager;
 using CohesiveRP.Core.LLMProviderProcessors.Queue;
 using CohesiveRP.Core.PromptContext.Abstractions;
@@ -37,6 +38,38 @@ namespace CohesiveRP.Core.LLMProviderProcessors.ChatAdditions
                 summaryService)
         {
             this.LLMProviderProcessorQueuer = LLMProviderProcessorQueuer;
+        }
+
+        public override async Task<bool> InitializeAsync()
+        {
+            await StampEndOfPostGenerationAsync();
+            return await base.InitializeAsync();
+        }
+
+        /// <summary>
+        /// proseGuardian depends on every post step, so its start marks the end of the reply turn. The UI estimates the reply time with it.
+        /// </summary>
+        private async Task StampEndOfPostGenerationAsync()
+        {
+            // A replayed query (after a restart) starts long after the turn ended.
+            if (backgroundQueryDbModel.Status != BackgroundQueryStatus.InProgress)
+                return;
+
+            try
+            {
+                var hotMessages = await storageService.GetAllHotMessagesAsync(backgroundQueryDbModel.ChatId);
+                var reply = hotMessages?.Messages?.Where(w => w.SourceType == MessageSourceType.AI).MaxBy(m => m.CreatedAtUtc);
+
+                // This query is queued right after its reply. An older reply means that one was deleted.
+                if (reply == null || reply.EndPostGenerationDateTimeUtc != null || backgroundQueryDbModel.CreatedAtUtc - reply.CreatedAtUtc > TimeSpan.FromMinutes(1))
+                    return;
+
+                reply.EndPostGenerationDateTimeUtc = DateTime.UtcNow;
+                await storageService.UpdateHotMessageAsync(backgroundQueryDbModel.ChatId, reply);
+            } catch (Exception e)
+            {
+                LoggingManager.LogToFile("3d0f6a52-9c1e-4b7a-8e25-6f4b1a9d7c38", $"Couldn't save the end of the post generation steps for chat [{backgroundQueryDbModel.ChatId}]. Ignoring.", e);
+            }
         }
 
         public override async Task<bool> ProcessCompletedQueryAsync()

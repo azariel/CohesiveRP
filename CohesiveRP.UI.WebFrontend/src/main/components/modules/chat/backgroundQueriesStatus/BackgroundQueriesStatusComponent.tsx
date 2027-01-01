@@ -1,4 +1,5 @@
 import styles from "./BackgroundQueriesStatusComponent.module.css";
+import QueryStatusDotComponent from "./QueryStatusDotComponent";
 import type { BackgroundQuery, BackgroundQueryStatus } from "../../../../../ResponsesDto/chat/BusinessObjects/BackgroundQuery";
 
 interface Props {
@@ -60,6 +61,18 @@ function getTagsLabel(tag: string): string {
   }
 }
 
+function getTooltip(query: BackgroundQuery): string {
+  const progress = query.status === "InProgress" ? query.progress : null;
+  if (!progress || progress.phase === "waiting")
+    return getStatusLabel(query.status);
+
+  const phase = progress.phase === "prompt" ? "Reading prompt" : "Generating";
+  if (progress.percent === null)
+    return phase;
+
+  return progress.phase === "prompt" ? `${phase}: ~${progress.percent}% (estimate)` : `${phase}: ${progress.percent}%`;
+}
+
 export default function BackgroundQueriesStatusComponent({ queries }: Props) {
   const visibleQueries = queries.filter((q) => q.status !== "Completed");
 
@@ -72,9 +85,9 @@ export default function BackgroundQueriesStatusComponent({ queries }: Props) {
         <div
           key={query.backgroundQueryId}
           className={styles.statusPill}
-          title={getStatusLabel(query.status)}
+          title={getTooltip(query)}
         >
-          <span className={`${styles.statusDot} ${getStatusDotClass(query.status)}`} />
+          <QueryStatusDotComponent dotClass={`${styles.statusDot} ${getStatusDotClass(query.status)}`} progress={query.status === "InProgress" ? query.progress : null} />
           <span className={styles.statusLabel}>{query.tags.map((tag) => getTagsLabel(tag)).join(", ")}</span>
         </div>
       ))}

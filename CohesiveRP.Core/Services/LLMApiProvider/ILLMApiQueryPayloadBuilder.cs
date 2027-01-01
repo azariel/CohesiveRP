@@ -5,7 +5,7 @@ namespace CohesiveRP.Core.Services.LLMApiProvider
 {
     public interface ILLMApiQueryPayloadBuilder
     {
-        string BuildPayload(IPromptContext promptContext, LLMProviderConfig providerConfig);
+        string BuildPayload(IPromptContext promptContext, LLMProviderConfig providerConfig, string presetTag = null);
         string TryGetPayloadAsSimpleString(string serializedContext);
     }
 }

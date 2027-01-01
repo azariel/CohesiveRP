@@ -23,28 +23,31 @@ namespace CohesiveRP.Core.Services.LLMApiProvider.OpenAI
             }).ToArray();
         }
 
-        public string BuildPayload(IPromptContext promptContext, LLMProviderConfig providerConfig)
+        // Extension point for servers that accept additional request fields
+        protected virtual OpenAIChatCompletionRequestDto CreateRequestDto(IPromptContext promptContext, string presetTag) => new();
+
+        public string BuildPayload(IPromptContext promptContext, LLMProviderConfig providerConfig, string presetTag = null)
         {
-            OpenAIChatCompletionRequestDto requestDto = new OpenAIChatCompletionRequestDto
-            {
-                Model = providerConfig.Model,
-                Messages = ConvertPromptMessagesToOpenAICompatiblePromptMessages(promptContext.Messages),
-                Stream = providerConfig.Stream,
-                MaxTokens = promptContext.MaxTokensToGenerate ?? 2048,
-                Temperature = providerConfig.SamplingSettings.Temperature,
-                MinP = providerConfig.SamplingSettings.MinP,
-                DryMultiplier = providerConfig.SamplingSettings.DryMultiplier,
-                DryBase = providerConfig.SamplingSettings.DryBase,
-                DryAllowedLength = providerConfig.SamplingSettings.DryAllowedLength,
-                DrySequenceBreakers = providerConfig.SamplingSettings.DrySequenceBreakers,
-                XTCProbability = providerConfig.SamplingSettings.XTCProbability,
-                XTCTreshold = providerConfig.SamplingSettings.XTCTreshold,
-                TopP = providerConfig.SamplingSettings.TopP,
-                TopK = providerConfig.SamplingSettings.TopK,
-                //PresencePenalty = providerConfig.SamplingSettings.PresencePenalty,
-                //FrequencyPenalty = providerConfig.SamplingSettings.FrequencyPenalty,
-                //Stop = providerConfig.SamplingSettings.StopSequences,
-            };
+            OpenAIChatCompletionRequestDto requestDto = CreateRequestDto(promptContext, presetTag);
+            requestDto.Model = providerConfig.Model;
+            requestDto.Messages = ConvertPromptMessagesToOpenAICompatiblePromptMessages(promptContext.Messages);
+            requestDto.Stream = providerConfig.Stream;
+            requestDto.MaxTokens = promptContext.MaxTokensToGenerate ?? 2048;
+            requestDto.Temperature = providerConfig.SamplingSettings.Temperature;
+            requestDto.MinP = providerConfig.SamplingSettings.MinP;
+            requestDto.DryMultiplier = providerConfig.SamplingSettings.DryMultiplier;
+            requestDto.DryBase = providerConfig.SamplingSettings.DryBase;
+            requestDto.DryAllowedLength = providerConfig.SamplingSettings.DryAllowedLength;
+            requestDto.DrySequenceBreakers = providerConfig.SamplingSettings.DrySequenceBreakers;
+            requestDto.XTCProbability = providerConfig.SamplingSettings.XTCProbability;
+            requestDto.XTCTreshold = providerConfig.SamplingSettings.XTCTreshold;
+            requestDto.AdaptivePTarget = providerConfig.SamplingSettings.AdaptivePTarget;
+            requestDto.AdaptivePDecay = providerConfig.SamplingSettings.AdaptivePDecay;
+            requestDto.TopP = providerConfig.SamplingSettings.TopP;
+            requestDto.TopK = providerConfig.SamplingSettings.TopK;
+            //requestDto.PresencePenalty = providerConfig.SamplingSettings.PresencePenalty;
+            //requestDto.FrequencyPenalty = providerConfig.SamplingSettings.FrequencyPenalty;
+            //requestDto.Stop = providerConfig.SamplingSettings.StopSequences;
 
             // Enforce specific JSON structure when required
             if (promptContext.JsonSchemaDocument is JsonElement schema)

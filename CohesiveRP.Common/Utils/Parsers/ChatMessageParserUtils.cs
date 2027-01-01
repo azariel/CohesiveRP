@@ -41,13 +41,15 @@ namespace CohesiveRP.Common.Utils.Parsers
                 .Replace("‘", "'")
                 .Replace("‛", "'")
                 .Replace("\"*", "*")
-                .Replace("*\"", "*")
-                .Replace("—", ",")
-                .Replace(" ,", ",")
-                .Replace(",", " , ")// To be used in concert with the one below, replace "test,blabla" with "test, blabla"
-                .Replace(",  ", ", ")
-                .Replace("  ,", " ,")
-                .Replace(" ,", ",");
+                .Replace("*\"", "*");
+                //.Replace("—", ",")
+                //.Replace(" ,", ",")
+                //.Replace(",", ", ")// To be used in concert with the one below, replace "test,blabla" with "test, blabla"
+                //.Replace(",  ", ", ")
+                //.Replace("  ,", " ,")
+                //.Replace(" ,", ",")
+                //.Replace(",,", ",")
+                //.Replace(",.", ".");
 
             // convert double single-quotes to double quotes
             message = Regex.Replace(message, @"''", "\"");
@@ -66,11 +68,22 @@ namespace CohesiveRP.Common.Utils.Parsers
             // replace *** with ** (runs after <p> conversion in case inner text already had *)
             message = Regex.Replace(message, @"\*{3,}", "**");
 
+            // remove spaces before commas
+            message = Regex.Replace(message, @"[ \t]+(?=,)", "");
+
+            // collapse any run of commas, even if separated by spaces
+            message = Regex.Replace(message, @",(?:[ \t]*,)+", ",");
+
+            // drop a comma before a period (but not before ".NET" or ".5")
+            message = Regex.Replace(message, @",[ \t]*(?=\.(?!\w))", "");
+
+            // add a missing space after a comma, only when a letter follows
+            message = Regex.Replace(message, @",(?=\p{L})", ", ");
+
             // replace *** with **
             //message = Regex.Replace(message, @"\*{3}", "**");
 
             message = Regex.Replace(message, @"(\r?\n){3,}", Environment.NewLine + Environment.NewLine);
-
             // TODO: add regexes as needed, could also most likely allow custom regexes (from globalSettings, passed in params)
 
             return message;

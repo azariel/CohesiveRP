@@ -44,7 +44,9 @@
 │   │   │   │   ├── chat/
 │   │   │   │   │   ├── backgroundQueriesStatus/
 │   │   │   │   │   │   ├── BackgroundQueriesStatusComponent.module.css
-│   │   │   │   │   │   └── BackgroundQueriesStatusComponent.tsx
+│   │   │   │   │   │   ├── BackgroundQueriesStatusComponent.tsx
+│   │   │   │   │   │   ├── QueryStatusDotComponent.module.css
+│   │   │   │   │   │   └── QueryStatusDotComponent.tsx
 │   │   │   │   │   ├── characterSheetInstances/
 │   │   │   │   │   │   ├── CharacterRelationshipsComponent.tsx
 │   │   │   │   │   │   └── CharacterSheetInstanceComponent.tsx
@@ -69,6 +71,9 @@
 │   │   │   │   │   ├── mobileAvatarBanner/
 │   │   │   │   │   │   ├── MobileAvatarBannerComponent.module.css
 │   │   │   │   │   │   └── MobileAvatarBannerComponent.tsx
+│   │   │   │   │   ├── replyEta/
+│   │   │   │   │   │   ├── ReplyEtaComponent.module.css
+│   │   │   │   │   │   └── ReplyEtaComponent.tsx
 │   │   │   │   │   ├── sceneTracker/
 │   │   │   │   │   │   ├── SceneTrackerComponent.module.css
 │   │   │   │   │   │   └── SceneTrackerComponent.tsx
@@ -125,7 +130,8 @@
 │   │   ├── hooks/
 │   │   │   ├── useBackgroundQueriesPoller.ts
 │   │   │   ├── useCharactersList.ts
-│   │   │   └── useGreetingSelector.ts
+│   │   │   ├── useGreetingSelector.ts
+│   │   │   └── useReplyTurn.ts
 │   │   └── Constants.ts
 │   ├── RequestDto/
 │   │   ├── characters/
@@ -230,6 +236,8 @@
 │   │   ├── HighlightText.module.css
 │   │   ├── HighlightText.tsx
 │   │   ├── macrosUtils.ts
+│   │   ├── replyDurationUtils.ts
+│   │   ├── streamedReplyUtils.ts
 │   │   └── uuid.ts
 │   ├── App.css
 │   ├── App.tsx

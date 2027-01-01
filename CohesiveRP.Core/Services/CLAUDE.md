@@ -23,8 +23,16 @@ Then: insert an `LLMApiQuery(Running)` row, build the payload with the provider 
 - Prompts and responses are logged to `logs\prompts\<providerName>\<queryTags>.log` (very useful when debugging prompt builders).
 - "Connection actively refused" delays 30 s before returning `null` to avoid hammering a dead server.
 
+### `Progress/` - progress of the running queries
+`LLMQueryProgressTracker` (singleton) is informative only. The gateway reports start, streamed chunks and end. `GetBackgroundQueriesByChatIdWorkflow` returns the snapshot as `progress`.
+- State and history stay in memory (deliberate exception to "no process-level caches"). A restart clears them.
+- `prompt` phase: the inference server does not report prompt processing over its API. The percent is an estimate: elapsed time against earlier queries of the same provider and tags.
+- `generation` phase: reply length so far (characters) against the median AI hot message (`main`) or earlier queries (other tags).
+- `percent` stays within 1-99, or is null without history. A non-streaming provider reports `waiting`.
+- Its methods never throw: a failure there must not affect a generation.
+
 ### `LLMApiProvider/` - payload and response adapters
-- `ILLMApiQueryPayloadBuilder` (+ factory keyed by `LLMProviderType`): `OpenAILLMApiQueryPayloadBuilder` for `OpenAICustom` (any OpenAI-compatible server; the project targets local KoboldCPP and similar). It maps the prompt messages, `MaxTokensToGenerate` (default 2048), and the provider's `SamplingSettings` (temperature, min_p, top_p/top_k, DRY, XTC; penalties and stop sequences are currently commented out). When the preset carries a JSON schema it sends `response_format` with `strict: true` so structured outputs are enforced server-side. `TryGetPayloadAsSimpleString` renders a payload as readable text for prompt previews.
+- `ILLMApiQueryPayloadBuilder` (+ factory keyed by `LLMProviderType`): `OpenAILLMApiQueryPayloadBuilder` for `OpenAICustom` (any OpenAI-compatible server; the project targets local KoboldCPP and similar). `KoboldCppLLMApiQueryPayloadBuilder` extends it for `KoboldCpp` (see `LLMApiProvider/CLAUDE.md`). The OpenAI builder maps the prompt messages, `MaxTokensToGenerate` (default 2048), and the provider's `SamplingSettings` (temperature, min_p, top_p/top_k, DRY, XTC; penalties and stop sequences are currently commented out). When the preset carries a JSON schema it sends `response_format` with `strict: true` so structured outputs are enforced server-side. `TryGetPayloadAsSimpleString` renders a payload as readable text for prompt previews.
 - `OpenAI/BusinessObjects/Request|Response`: the wire DTOs. Response implements `IHttpLLMApiQueryResponseDto` (`Messages`), see `../HttpLLMApiProvider/CLAUDE.md`.
 - `LLMApiResponseMessage`: neutral message class used to deserialize `BackgroundQuery.Content` back into messages in every processor.
 - To support a new provider type: add the value to `LLMProviderType` (Storage), implement builder + DTOs, extend `LLMApiQueryPayloadBuilderFactory` and `LLMApiQueryResponseDtoConverter`, expose it in the settings UI.

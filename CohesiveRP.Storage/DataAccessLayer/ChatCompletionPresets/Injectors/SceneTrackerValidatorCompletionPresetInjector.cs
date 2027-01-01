@@ -52,6 +52,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.ChatCompletionPresets.Injectors
                                     Format = "{{item_header}}\r\n{{item_description}}",
                                 }
                             },
+                            new PromptContextFormatElement { Tag = PromptContextFormatTag.Persona, Name = "Persona", Enabled = true, Options = new PromptContextFormatElementOptions { Format = "<player_persona>\r\n{{player_persona}}\r\n</player_persona>\r\n\r\n" } },
                             new PromptContextFormatElement
                             {
                                 Tag = PromptContextFormatTag.SceneTrackerInstructions,

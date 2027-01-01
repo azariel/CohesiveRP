@@ -29,5 +29,7 @@ namespace CohesiveRP.Storage.DataAccessLayer.Messages
         public DateTime? StartFocusedGenerationDateTimeUtc { get; set; }
 
         public DateTime? EndFocusedGenerationDateTimeUtc { get; set; }
+
+        public DateTime? EndPostGenerationDateTimeUtc { get; set; }
     }
 }

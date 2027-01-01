@@ -15,6 +15,7 @@ namespace CohesiveRP.Core.Services.LLMApiProvider.Utils
                 switch (type)
                 {
                     case LLMProviderType.OpenAICustom:
+                    case LLMProviderType.KoboldCpp:
                         return JsonCommonSerializer.DeserializeFromString<OpenAIChatCompletionResponseDto>(rawResponse);
                     default:
                         LoggingManager.LogToFile("4ad0a33f-3538-496c-8b3e-2ece63c402d6", $"Unhandled {nameof(LLMProviderType)} [{type}].");

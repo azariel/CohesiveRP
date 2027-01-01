@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import type { ReactNode } from "react";
 import type { ChatMessage } from "../../../../../ResponsesDto/chat/BusinessObjects/ChatMessage";
 import styles from "./ChatMessageComponent.module.css";
 import { HiBeaker, HiMiniChevronLeft, HiMiniChevronRight } from "react-icons/hi2";
@@ -24,12 +25,14 @@ interface Props {
   isEditable?: boolean;
   // Greeting selector, for the very first message of a chat. Replaces the swipe button when there is more than one greeting.
   greetingSelector?: GreetingSelector;
+  // Extra content shown below the avatar.
+  avatarFooter?: ReactNode;
   onSave?: (messageId: string, newContent: string) => Promise<void>;
   onSwipe?: (chatId: string, messageId: string) => Promise<void>;
   onDelete?: (messageId: string) => Promise<void>;
 }
 
-export default function ChatMessageComponent({ message, chatId, isLastMessage = false, enableSwipeBtn = false, enableDeleteBtn = false, isEditable = false, greetingSelector, onSave, onSwipe, onDelete }: Props) {
+export default function ChatMessageComponent({ message, chatId, isLastMessage = false, enableSwipeBtn = false, enableDeleteBtn = false, isEditable = false, greetingSelector, avatarFooter, onSave, onSwipe, onDelete }: Props) {
   const { activeModule } = sharedContext<SharedContextChatType>();
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(message?.content ?? "");
@@ -203,6 +206,7 @@ export default function ChatMessageComponent({ message, chatId, isLastMessage = 
               </div>
             </div>
             )}
+            {avatarFooter}
             <div className={styles.messageInfoContainer}>
               <div title="messageId">{!message?.messageIndex ? "-" : "# " + message.messageIndex}</div>
               <div className={styles.messageHeaderContentModel}>

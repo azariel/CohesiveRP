@@ -1,4 +1,5 @@
 import styles from "./UserInputComponent.module.css";
+import { parseStreamedReply } from "../../../../../utils/streamedReplyUtils";
 import { useRef, useState, useEffect  } from "react";
 import { HiChip } from "react-icons/hi";
 import { BiSolidPaperPlane, BiPaperPlane  } from "react-icons/bi";
@@ -93,8 +94,8 @@ export default function UserInputComponent({ messagesRef, backgroundQueries, bac
         ...prev,
         {
           messageId: TEMP_AI_REPLY_MESSAGE_ID_WHEN_GENERATING_MAIN_QUERY,
-          content: mainQuery.content || "...",
-          thinkingContent: "",
+          // Only an InProgress query holds reply text; in later statuses it's serialized JSON.
+          ...parseStreamedReply(mainQuery.status === "InProgress" ? mainQuery.content : ""),
           createdAtUtc: null,
           sourceType: 1,
           messageIndex: (activeModule.nbColdMessages ?? 0) + prev.length + 1,
@@ -138,14 +139,14 @@ export default function UserInputComponent({ messagesRef, backgroundQueries, bac
       }
 
       setSendMessageQueryStatus(status);
-      setMessages((prev) => {
-        const updated = [...prev];
-        const idx = updated.findIndex((m) => m.messageId === TEMP_AI_REPLY_MESSAGE_ID_WHEN_GENERATING_MAIN_QUERY);
-        if (idx !== -1) {
-          updated[idx] = { ...updated[idx], content: content ?? "..." };
-        }
-        return updated;
-      });
+      // Never copy content of other statuses: it's raw JSON there, and the parsed
+      // message is read from storage below. Pending (retry) resets the placeholder.
+      if (status === "InProgress" || status === "Pending") {
+        const parsed = parseStreamedReply(status === "InProgress" ? content : "");
+        setMessages((prev) =>
+          prev.map((m) => (m.messageId === TEMP_AI_REPLY_MESSAGE_ID_WHEN_GENERATING_MAIN_QUERY ? { ...m, ...parsed } : m))
+        );
+      }
 
       if (!isTerminalStatus(status))
         return;

@@ -1,0 +1,41 @@
+.ringContainer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.2em;
+    height: 1.2em;
+    margin: -0.15em 0; /* the pill keeps its height */
+    flex-shrink: 0;
+}
+
+.ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg); /* start at the top */
+    fill: none;
+    stroke-width: 2.6;
+}
+
+.ringTrack {
+    stroke: rgba(255, 255, 255, 0.12);
+}
+
+.ringArc {
+    transition: stroke-dashoffset 1.5s linear;
+}
+
+.promptPhase .ringArc     { stroke: rgb(240, 200, 50); }
+.generationPhase .ringArc { stroke: rgb(58, 138, 230); }
+
+/* No history to estimate from yet */
+.indeterminate {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(-90deg); }
+    to   { transform: rotate(270deg); }
+}

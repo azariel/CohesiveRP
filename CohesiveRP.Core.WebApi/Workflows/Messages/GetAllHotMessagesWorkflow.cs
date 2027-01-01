@@ -56,6 +56,7 @@ public class GetAllHotMessagesWorkflow : IGetAllHotMessagesWorkflow
                 StartGenerationDateTimeUtc = messagesDbModel.Messages[i].StartGenerationDateTimeUtc,
                 StartFocusedGenerationDateTimeUtc = messagesDbModel.Messages[i].StartFocusedGenerationDateTimeUtc,
                 EndFocusedGenerationDateTimeUtc = messagesDbModel.Messages[i].EndFocusedGenerationDateTimeUtc,
+                EndPostGenerationDateTimeUtc = messagesDbModel.Messages[i].EndPostGenerationDateTimeUtc,
             });
         }
 

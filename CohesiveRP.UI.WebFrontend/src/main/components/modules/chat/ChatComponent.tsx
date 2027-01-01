@@ -9,12 +9,14 @@ import type { ServerApiExceptionResponseDto } from "../../../../ResponsesDto/Exc
 import BackgroundQueriesStatusComponent from "./backgroundQueriesStatus/BackgroundQueriesStatusComponent";
 import { useBackgroundQueriesPoller } from "../../../hooks/useBackgroundQueriesPoller";
 import { useGreetingSelector } from "../../../hooks/useGreetingSelector";
+import { useReplyTurn } from "../../../hooks/useReplyTurn";
 
 /* Store */
 import { sharedContext } from '../../../../store/AppSharedStoreContext';
 import type { SharedContextChatType } from "../../../../store/SharedContextChatType";
 import { useChatDiceRolls, useChatMessages } from "../../../../store/MessagesStoreContext";
 import DiceRollsComponent from "./diceRoll/DiceRollsComponent";
+import ReplyEtaComponent from "./replyEta/ReplyEtaComponent";
 import SceneTrackerComponent from "./sceneTracker/SceneTrackerComponent";
 import ChatRollsComponent from "./chatRolls/ChatRollsComponent";
 import InteractiveUserInputComponent from "./interactiveUserInput/InteractiveUserInputComponent";
@@ -169,6 +171,8 @@ const {
     }
   };
 
+  const replyTurn = useReplyTurn(backgroundQueries, activeModule?.mainQueryId);
+
   return (
     <main className={styles.chatComponent}>
       {/* Portal: the compact view must also cover the modals, which render in document.body. */}
@@ -223,6 +227,11 @@ const {
                     onSave={handleSaveMessage}
                     onSwipe={handleSwipeMessage}
                     onDelete={handleDeleteMessage}
+                    avatarFooter={
+                      message.messageId === TEMP_AI_REPLY_MESSAGE_ID_WHEN_GENERATING_MAIN_QUERY && replyTurn
+                        ? <ReplyEtaComponent messages={messages} turn={replyTurn} />
+                        : undefined
+                    }
                   />
                   <DiceRollsComponent rolls={diceRolls} afterMessageId={message.messageId} />
                 </Fragment>

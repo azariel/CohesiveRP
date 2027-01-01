@@ -11,6 +11,7 @@ using CohesiveRP.Core.Services.LLMApiProvider;
 using CohesiveRP.Core.Services.LLMApiProvider.OpenAI.BusinessObjects.Request;
 using CohesiveRP.Core.Services.LLMApiProvider.OpenAI.BusinessObjects.Response;
 using CohesiveRP.Core.Services.LLMApiProvider.Utils;
+using CohesiveRP.Core.Services.Progress;
 using CohesiveRP.Storage.DataAccessLayer.AIQueries;
 using CohesiveRP.Storage.DataAccessLayer.Settings.LLMProviders;
 
@@ -20,13 +21,15 @@ namespace CohesiveRP.Core.Services
     {
         private IStorageService storageService;
         private ILLMApiQueryPayloadBuilderFactory llmApiQueryPayloadBuilderFactory;
+        private ILLMQueryProgressTracker progressTracker;
         private List<LLMApiProviderErrorState> llmApiProviderErrorStates = new();
         private const int DELAY_WHEN_API_IS_DOWN_IN_MS = 30000;
 
-        public HttpLLMApiProviderService(IStorageService storageService, ILLMApiQueryPayloadBuilderFactory llmApiQueryPayloadBuilderFactory)
+        public HttpLLMApiProviderService(IStorageService storageService, ILLMApiQueryPayloadBuilderFactory llmApiQueryPayloadBuilderFactory, ILLMQueryProgressTracker progressTracker)
         {
             this.storageService = storageService;
             this.llmApiQueryPayloadBuilderFactory = llmApiQueryPayloadBuilderFactory;
+            this.progressTracker = progressTracker;
         }
 
         private void DecrementLLMApiProviderErrorState(LLMProviderConfig providerConfig)
@@ -106,7 +109,7 @@ namespace CohesiveRP.Core.Services
                             LLMApiProviderErrorState selectedLLmApiProviderErrorStateFallback = llmApiProviderErrorStates.FirstOrDefault(f => f.ProviderConfigId == fallbackStrategy.ProviderConfigId);
                             if (selectedLLmApiProviderErrorStateFallback != null)
                             {
-                                if (selectedLLmApiProviderErrorStateFallback.TimeoutUntilDateTimeUtc == null || selectedLLmApiProviderErrorStateFallback.TimeoutUntilDateTimeUtc > DateTime.UtcNow)
+                                if (selectedLLmApiProviderErrorStateFallback.TimeoutUntilDateTimeUtc != null && selectedLLmApiProviderErrorStateFallback.TimeoutUntilDateTimeUtc <= DateTime.UtcNow)
                                 {
                                     selectedLLmApiProviderErrorStateFallback.TimeoutUntilDateTimeUtc = null;
                                     selectedLLmApiProviderErrorStateFallback.ErrorsBalance--;
@@ -183,7 +186,7 @@ namespace CohesiveRP.Core.Services
             try
             {
                 // Now once we have a state in Db for our query, we can poke the actual inference server api
-                var LLMApiResult = await PostLLMApiAsync(selectedLLMApiQueryDbModel, promptContext, backgroundQueryDbModel, token);
+                var LLMApiResult = await PostLLMApiAsync(tag, selectedLLMApiQueryDbModel, promptContext, backgroundQueryDbModel, token);
 
                 if (LLMApiResult == null)
                 {
@@ -221,32 +224,23 @@ namespace CohesiveRP.Core.Services
             {
                 using JsonDocument doc = JsonDocument.Parse(json);
 
-                var candidate = doc.RootElement
-                    .GetProperty("choices")[0]
-                    .GetProperty("delta")
-                    .TryGetProperty("content", out JsonElement content)
-                        ? content.GetString()
-                        : null;
+                if (!doc.RootElement.TryGetProperty("choices", out JsonElement choices) || choices.GetArrayLength() == 0)
+                    return null;
 
-                if(candidate == null)
+                if (!choices[0].TryGetProperty("delta", out JsonElement delta) ||
+                    !delta.TryGetProperty("content", out JsonElement content))
                 {
-                    candidate = doc.RootElement
-                    .GetProperty("choices")[0]
-                    .GetProperty("delta")
-                    .TryGetProperty("reasoning_content", out JsonElement reasoningContent)
-                        ? reasoningContent.GetString()
-                        : null;
+                    return null;
                 }
 
-                return candidate;
-
+                return content.GetString();
             } catch (Exception)
             {
-                return null; // malformed frame — skip silently
+                return null; // malformed frame
             }
         }
 
-        private async Task<IHttpLLMApiQueryResponseDto> PostLLMApiAsync(LLMProviderConfig selectedLLMApiQueryDbModel, IPromptContext promptContext, BackgroundQueryDbModel backgroundQueryDbModel, CancellationToken token)
+        private async Task<IHttpLLMApiQueryResponseDto> PostLLMApiAsync(string tag, LLMProviderConfig selectedLLMApiQueryDbModel, IPromptContext promptContext, BackgroundQueryDbModel backgroundQueryDbModel, CancellationToken token)
         {
             if (selectedLLMApiQueryDbModel == null || string.IsNullOrWhiteSpace(selectedLLMApiQueryDbModel.Model) || string.IsNullOrWhiteSpace(selectedLLMApiQueryDbModel.ApiUrl))
             {
@@ -257,7 +251,7 @@ namespace CohesiveRP.Core.Services
             using HttpRestClient httpClient = new HttpRestClient(selectedLLMApiQueryDbModel?.AuthBearerValue);
 
             ILLMApiQueryPayloadBuilder llmApiQueryPayloadBuilder = llmApiQueryPayloadBuilderFactory.Create(selectedLLMApiQueryDbModel.Type);
-            string payload = llmApiQueryPayloadBuilder.BuildPayload(promptContext, selectedLLMApiQueryDbModel);
+            string payload = llmApiQueryPayloadBuilder.BuildPayload(promptContext, selectedLLMApiQueryDbModel, tag);
 
             // We're going to log this
             string logFileName = "UnlinkedQueries.log";
@@ -270,24 +264,71 @@ namespace CohesiveRP.Core.Services
             LoggingManager.LogToFile("c20461c3-99a8-4c1f-8721-4e13feeb7ca2", $"LLM Api Query payload: [{escapedPayloadForLogs}].", logFilePath: $"logs\\prompts\\{FileUtils.SanitizeNameForWindowsPath(selectedLLMApiQueryDbModel.Name.ToLowerInvariant())}\\{logFileName}");
 
             string response = string.Empty;
+            bool succeeded = false;
+            if (backgroundQueryDbModel != null)
+                await progressTracker.StartAsync(backgroundQueryDbModel, selectedLLMApiQueryDbModel, payload.Length);
+
             try
             {
                 if (selectedLLMApiQueryDbModel.Stream)
                 {
                     StringBuilder str = new();
-                    await foreach (string chunk in httpClient.PostStreamAsync(selectedLLMApiQueryDbModel.ApiUrl, payload, token))
+                    bool thinkOpen = false;
+                    bool hasContent = false;
+
+                    async Task AppendAsync(string text)
                     {
-                        var content = ParseNextLLMStreamedContent(chunk);
-                        str.Append(content);
+                        str.Append(text);
 
                         if (backgroundQueryDbModel != null)
                         {
-                            backgroundQueryDbModel.Content += content;
+                            progressTracker.AddGenerated(backgroundQueryDbModel.BackgroundQueryId, text);
+                            backgroundQueryDbModel.Content += text;
                             await storageService.UpdateBackgroundQueryAsync(backgroundQueryDbModel);
                         }
                     }
 
+                    await foreach (string chunk in httpClient.PostStreamAsync(selectedLLMApiQueryDbModel.ApiUrl, payload, token))
+                    {
+                        var (reasoning, content) = ParseNextLLMStreamedContent(chunk);
+                        string piece = "";
+
+                        // Reasoning is only accepted before the answer starts, so the block stays at the top
+                        // Don't open a block for whitespace, but keep whitespace once inside it
+                        if (!hasContent && !string.IsNullOrEmpty(reasoning) &&
+                            (thinkOpen || !string.IsNullOrWhiteSpace(reasoning)))
+                        {
+                            piece += thinkOpen ? reasoning : "<think>\n" + reasoning;
+                            thinkOpen = true;
+                        }
+
+                        if (!string.IsNullOrEmpty(content))
+                        {
+                            if (thinkOpen)
+                            {
+                                piece += "\n</think>\n";
+                                thinkOpen = false;
+                            }
+
+                            piece += content;
+                            hasContent = true;
+                        }
+
+                        if (piece.Length > 0)
+                            await AppendAsync(piece);
+                    }
+
+                    if (thinkOpen)
+                        await AppendAsync("\n</think>\n");
+
                     response = str.ToString();
+
+                    if (!hasContent)
+                    {
+                        LoggingManager.LogToFile("e7a1c5d2-3b84-4f69-9a0e-6c2d8f1b4a37", "LLM stream ended without any content.");
+                        return null;
+                    }
+
                     IHttpLLMApiQueryResponseDto httpLLMApiQueryResponseDto = new DirectMessagesResponseDto()
                     {
                         HttpResultCode = System.Net.HttpStatusCode.OK,
@@ -299,6 +340,7 @@ namespace CohesiveRP.Core.Services
                            }
                         ],
                     };
+                    succeeded = true;
                     return httpLLMApiQueryResponseDto;
                 } else
                 {
@@ -325,27 +367,34 @@ namespace CohesiveRP.Core.Services
                 return null;
             } finally
             {
+                if (backgroundQueryDbModel != null)
+                    progressTracker.Stop(backgroundQueryDbModel.BackgroundQueryId, succeeded);
+
                 //var escapedResponseForLogs = Regex.Unescape(response);
                 LoggingManager.LogToFile("bf02d437-6553-4e78-bb72-688bc0b29dde", $"LLM Api Query response: [{response}].", logFilePath: $"logs\\prompts\\{FileUtils.SanitizeNameForWindowsPath(selectedLLMApiQueryDbModel.Name.ToLowerInvariant())}\\{logFileName}");
             }
         }
 
-        private string ParseNextLLMStreamedContent(string rawChunk)
+        private (string Reasoning, string Content) ParseNextLLMStreamedContent(string rawChunk)
         {
-            if (string.IsNullOrWhiteSpace(rawChunk))
-                return "";
+            if (string.IsNullOrWhiteSpace(rawChunk) || !rawChunk.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                return default;
 
-            if (!rawChunk.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                return "";
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(rawChunk["data:".Length..].Trim());
 
-            string payload = rawChunk["data:".Length..].Trim();
+                if (!doc.RootElement.TryGetProperty("choices", out JsonElement choices) || choices.GetArrayLength() == 0 ||
+                    !choices[0].TryGetProperty("delta", out JsonElement delta))
+                    return default;
 
-            string chunk = TryExtractContentDelta(payload);
-
-            if (chunk is not null)
-                return chunk;
-
-            return "";
+                string reasoning = delta.TryGetProperty("reasoning_content", out JsonElement r) ? r.GetString() : null;
+                string content = delta.TryGetProperty("content", out JsonElement c) ? c.GetString() : null;
+                return (reasoning, content);
+            } catch (Exception)
+            {
+                return default; // malformed frame
+            }
         }
     }
 }

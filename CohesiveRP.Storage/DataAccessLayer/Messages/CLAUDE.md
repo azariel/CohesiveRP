@@ -5,7 +5,7 @@ The chat transcript. Every feature that reads "what was said" (prompt builders, 
 ## Business model
 - A chat has **one `HotMessages` row** (`ChatId`, `NbColdMessages`, `Messages` as a JSON list) and at most **one `ColdMessages` row** (`ChatId`, `Messages` JSON list).
 - **Hot** = the live window: what the UI shows, what prompts read, what the editors mutate. **Cold** = archived overflow, kept only so history is not lost; nothing in the product reads it back today.
-- `MessageDbModel` is *not* a table: it lives inside the JSON lists. It carries the text (`Content`, `ThinkingContent`), who spoke (`SourceType`, `CharacterId`, `CharacterAvatars`), in-story time (`InRoleplayDateTime`), real timings for the UI (`StartGenerationDateTimeUtc`, focused start/end) and **`Summarized`** (the summary pipeline's bookkeeping: true once the message has been folded into a short summary).
+- `MessageDbModel` is *not* a table: it lives inside the JSON lists. It carries the text (`Content`, `ThinkingContent`), who spoke (`SourceType`, `CharacterId`, `CharacterAvatars`), in-story time (`InRoleplayDateTime`), real timings for the UI (`StartGenerationDateTimeUtc`, focused start/end, `EndPostGenerationDateTimeUtc` set when `proseGuardian` starts) and **`Summarized`** (the summary pipeline's bookkeeping: true once the message has been folded into a short summary).
 
 ## Hot -> cold rule
 - Triggered (fire-and-forget, `_ = HandleColdStorageAsync`) after a message is appended **to an existing hot row**.

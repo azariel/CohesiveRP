@@ -67,7 +67,7 @@ public class GetPromptByChatIdWorkflow : IGetPromptByChatIdWorkflow
             };
         }
 
-        ILLMApiQueryPayloadBuilder llmApiQueryPayloadBuilder = llmApiQueryPayloadBuilderFactory.Create(LLMProviderType.OpenAICustom);
+        ILLMApiQueryPayloadBuilder llmApiQueryPayloadBuilder = llmApiQueryPayloadBuilderFactory.Create(LLMProviderType.KoboldCpp);
 
         LLMProviderConfig dummyConfig = new()
         {

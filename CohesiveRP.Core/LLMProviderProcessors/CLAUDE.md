@@ -103,7 +103,7 @@ Pipeline intent: validate the last AI message and apply only *safe*, surgical ed
 ### `ChatAdditions/` - steering the *next* reply
 (Detailed rules: `ChatAdditions/CLAUDE.md`.)
 These produce one stored artifact per chat that is injected into later main prompts.
-- `ProseGuardian`: concrete writing directives derived from the last replies. High priority but *after* main, so it blocks the next main, not the current one. On completion it triggers `QueueProcessorsOnAfterPostGeneration`.
+- `ProseGuardian`: concrete writing directives derived from the last replies. High priority but *after* main, so it blocks the next main, not the current one. When it starts, it stamps `EndPostGenerationDateTimeUtc` on the reply (end of the turn, used by the UI reply estimate). On completion it triggers `QueueProcessorsOnAfterPostGeneration`.
 - `NarrativeDirection`: what should happen next. Injected once (`InjectInMainPrompt`), then `RefreshCooldown` (random 3-15 turns) counts down before a new one is requested.
 - `NarrativeArchitecture`: slow, background, VeryLow priority; the hidden overarching arc, scene directions, pacing and `staleDetected` (JSON, `BusinessObjects/NarrativeArchitecture`). Cooldown 10 turns. Only starts after ~50 hot messages.
 - `Reflection/` (tag `reflection`, "thinking"): stores free-text reflection; its queue method is commented out in the before-main queuer, but main still lists it as an optional dependency.

@@ -56,5 +56,8 @@ namespace CohesiveRP.Core.WebApi.ResponseDtos.Chat.BusinessObjects
 
         [JsonPropertyName("endFocusedGenerationDateTimeUtc")]
         public DateTime? EndFocusedGenerationDateTimeUtc { get; set; }
+
+        [JsonPropertyName("endPostGenerationDateTimeUtc")]
+        public DateTime? EndPostGenerationDateTimeUtc { get; set; }
     }
 }

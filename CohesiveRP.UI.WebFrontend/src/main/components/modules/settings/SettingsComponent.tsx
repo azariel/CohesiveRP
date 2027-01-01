@@ -18,7 +18,7 @@ import type { ChatCompletionPresetMapEntry } from "../../../../ResponsesDto/sett
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const ALL_TAGS: TagType[] = ["Main", "Summarize", "SummariesMerge", "SceneTracker"];
-const PROVIDER_TYPES: LlmProviderType[] = ["OpenAICustom"];
+const PROVIDER_TYPES: LlmProviderType[] = ["OpenAICustom", "KoboldCpp"];
 const TIMEOUT_STRATEGY_TYPES: TimeoutStrategyType[] = ["RetryXtimesThenGiveUp"];
 const PRIORITY_TYPES: PriorityType[] = ["Standard", "High", "Low"];
 

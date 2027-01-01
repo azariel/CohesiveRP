@@ -100,6 +100,13 @@ namespace CohesiveRP.Core.WebApi.BackgroundServices.Characters
         /// </summary>
         private async Task<CharacterCardRefinementDbModel> LockNextPendingQueryIfAnyAsync()
         {
+            // The whole character refinement tasks must never block the background queries
+            var allBackgroundQueries = await storageService.GetPendingOrProcessingBackgroundQueryAsync();
+            if (allBackgroundQueries.Length > 0)
+            {
+                return null;
+            }
+
             var allProcessingQueries = await storageService.GetCharacterCardRefinementQueriesAsync(g => g.Status == CharacterCardRefinementStatus.Processing);
             if (allProcessingQueries == null || allProcessingQueries.Length > 0)
             {

@@ -14,6 +14,8 @@ using CohesiveRP.Core.PromptContext.Abstractions;
 using CohesiveRP.Core.PromptContext.Builders;
 using CohesiveRP.Core.Services;
 using CohesiveRP.Core.Services.LLMApiProvider;
+using CohesiveRP.Core.Services.LLMApiProvider.KoboldCpp;
+using CohesiveRP.Core.Services.Progress;
 using CohesiveRP.Core.Services.Summary;
 using CohesiveRP.Core.LLMProviderProcessors.CharacterRefinement;
 using CohesiveRP.Core.WebApi.BackgroundServices.Characters;
@@ -167,11 +169,13 @@ namespace CohesiveRP.Core.WebApi
             services.AddSingleton<IStorageService, StorageService>();
             services.AddSingleton<IHttpLLMApiProviderService, HttpLLMApiProviderService>();
             services.AddSingleton<ISummaryService, SummaryService>();
+            services.AddSingleton<ILLMQueryProgressTracker, LLMQueryProgressTracker>();
 
             // Factories
             services.AddSingleton<ILLMProviderQueryerFactory, LLMProviderQueryerFactory>();
             services.AddSingleton<IPromptContextBuilderFactory, PromptContextBuilderFactory>();
             services.AddSingleton<IPromptContextElementBuilderFactory, PromptContextElementBuilderFactory>();
+            services.AddSingleton<IBannedStringsProvider, FileBannedStringsProvider>();
             services.AddSingleton<ILLMApiQueryPayloadBuilderFactory, LLMApiQueryPayloadBuilderFactory>();
 
             // Processors

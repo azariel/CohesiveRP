@@ -42,6 +42,10 @@ namespace CohesiveRP.Storage.DataAccessLayer.ChatCompletionPresets.Injectors
                                     Format = "{{item_header}}\r\n{{item_description}}",
                                 }
                             },
+                            new PromptContextFormatElement { Tag = PromptContextFormatTag.DirectCharactersDescription, Name = "DirectCharactersDescription", Enabled = true, Options = new PromptContextFormatElementOptions { Format = "<character_instruction>\r\nInformation about {{character_name}}\r\n{{character_description}}\r\n{{character_personality}}{{character_scenario}}</character_instruction>\r\n\r\n" } },
+                            new PromptContextFormatElement { Tag = PromptContextFormatTag.RelevantCharacters, Name = "RelevantCharacters", Enabled = true, Options = new PromptContextFormatElementRelevantCharactersOptions { Format = "<{{item_header}}>\r\n{{item_description}}\r\n</{{item_header}}>", IncludeKnownCharacters = true } },
+                            new PromptContextFormatElement { Tag = PromptContextFormatTag.Persona, Name = "Persona", Enabled = true, Options = new PromptContextFormatElementOptions { Format = "<player_persona>\r\n{{player_persona}}\r\n</player_persona>\r\n\r\n" } },
+                        CharacterRelationshipsElementDefaults.Create(),
                             new PromptContextFormatElement
                             {
                                 Tag = PromptContextFormatTag.PathfinderSkillChecksInitiator,

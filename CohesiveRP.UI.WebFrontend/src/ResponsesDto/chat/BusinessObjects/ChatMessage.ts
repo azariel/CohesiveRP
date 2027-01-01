@@ -17,6 +17,7 @@ interface ChatMessage {
     startGenerationDateTimeUtc?: string;
     startFocusedGenerationDateTimeUtc?: string;
     endFocusedGenerationDateTimeUtc?: string;
+    endPostGenerationDateTimeUtc?: string;
 }
 export type {
     ChatMessage

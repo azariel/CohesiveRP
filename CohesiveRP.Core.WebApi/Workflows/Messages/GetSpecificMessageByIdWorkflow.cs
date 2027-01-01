@@ -57,6 +57,7 @@ public class GetSpecificMessageByIdWorkflow : IGetSpecificMessageByIdWorkflow
                 StartGenerationDateTimeUtc = message.StartGenerationDateTimeUtc,
                 StartFocusedGenerationDateTimeUtc = message.StartFocusedGenerationDateTimeUtc,
                 EndFocusedGenerationDateTimeUtc = message.EndFocusedGenerationDateTimeUtc,
+                EndPostGenerationDateTimeUtc = message.EndPostGenerationDateTimeUtc,
             },
             MainQueryId = null
         };

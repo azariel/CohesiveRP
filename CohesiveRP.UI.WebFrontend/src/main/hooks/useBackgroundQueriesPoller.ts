@@ -5,12 +5,18 @@ import type { BackgroundQueriesResponseDto } from "../../ResponsesDto/chat/Backg
 import type { BackgroundQuery } from "../../ResponsesDto/chat/BusinessObjects/BackgroundQuery";
 
 const POLL_INTERVAL_MS = 5000;
+// Faster while a query runs, to move the progress bars.
+// TODO: expose both intervals in the settings.
+const RUNNING_POLL_INTERVAL_MS = 3000;
 
-const isActiveStatus = (status: string) => status === "Pending" || status === "InProgress";
+// Anything non-terminal is still active, including the two "final instruction" statuses:
+// stopping on those would leave their pill on screen after the backend completed them.
+const isActiveStatus = (status: string) => status !== "Completed" && status !== "Error";
+const isRunningStatus = (status: string) => status === "InProgress" || status === "ProcessingFinalInstruction";
 
 /**
- * Generic poller for a chat's background queries. Polls every 5s for as long as at
- * least one query is Pending/InProgress, then stops. `triggerPoll` forces an
+ * Generic poller for a chat's background queries. Polls for as long as at least one
+ * query is not Completed/Error (every 3s when one is running, else 5s), then stops. `triggerPoll` forces an
  * immediate fetch and (re)starts the interval if needed — used both for the
  * "poll once on load/refresh" case and the "start polling right after send" case.
  *
@@ -23,6 +29,7 @@ export function useBackgroundQueriesPoller(chatId: string | undefined, ready: bo
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
   const [networkError, setNetworkError] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const intervalMsRef = useRef(POLL_INTERVAL_MS);
   const chatIdRef = useRef(chatId);
   chatIdRef.current = chatId;
 
@@ -52,12 +59,16 @@ export function useBackgroundQueriesPoller(chatId: string | undefined, ready: bo
     setNetworkError(false);
     setIsLoadingInitial(false);
 
-    const fetched = response.queries ?? [];
+    const receivedAtMs = Date.now();
+    const fetched = (response.queries ?? []).map((q) => ({ ...q, startedAtMs: receivedAtMs - q.ageMs }));
     setQueries(fetched);
 
     if (fetched.some((q) => isActiveStatus(q.status))) {
-      if (!intervalRef.current) {
-        intervalRef.current = setInterval(fetchOnce, POLL_INTERVAL_MS);
+      const intervalMs = fetched.some((q) => isRunningStatus(q.status)) ? RUNNING_POLL_INTERVAL_MS : POLL_INTERVAL_MS;
+      if (!intervalRef.current || intervalMsRef.current !== intervalMs) {
+        stopPolling();
+        intervalMsRef.current = intervalMs;
+        intervalRef.current = setInterval(fetchOnce, intervalMs);
       }
     } else {
       stopPolling();

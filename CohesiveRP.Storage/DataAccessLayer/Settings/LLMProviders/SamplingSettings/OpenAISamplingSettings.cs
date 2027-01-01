@@ -41,6 +41,16 @@ namespace CohesiveRP.Storage.DataAccessLayer.Settings.LLMProviders.SamplingSetti
         public float XTCTreshold { get; set; } = 0.1f;
         // --------------
 
+        // Adaptive-P: favors tokens near the target probability. Null values are not sent.
+        [JsonPropertyName("adaptive_target")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public float? AdaptivePTarget { get; set; } // 0.0 to 1.0, negative disables
+
+        [JsonPropertyName("adaptive_decay")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public float? AdaptivePDecay { get; set; } // 0.01 to 0.99, KoboldCpp defaults to 0.9
+        // --------------
+
         // Older settings, most modern models leave those settings as-is
         [JsonPropertyName("top_p")]
         public float TopP { get; set; } = 1.0f;// Top-P dynamically changes how many tokens are available depending on the entropy of the distribution.

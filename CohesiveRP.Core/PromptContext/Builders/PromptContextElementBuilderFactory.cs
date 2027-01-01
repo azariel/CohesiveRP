@@ -115,6 +115,8 @@ namespace CohesiveRP.Core.PromptContext.Builders
                     return new PromptContextProseValidationEditionBuilder(storageService, contextElement, chatDbModel, personaLinkedToChat, charactersLinkedToChat);
                 case PromptContextFormatTag.StyleValidationEdition:
                     return new PromptContextStyleValidationEditionBuilder(storageService, contextElement, chatDbModel, personaLinkedToChat, charactersLinkedToChat);
+                case PromptContextFormatTag.Persona:
+                    return new PromptContextPersonaBuilder(storageService, contextElement, chatDbModel, personaLinkedToChat);
                 default:
                     throw new Exception($"Unhandled [{contextElement.Tag}].");
             }
